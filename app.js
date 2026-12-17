@@ -6,6 +6,7 @@ const DEF={set:{city:'New York',ntfy:'',gid:'',nightFrom:22,nightTo:6},
  dock:[{i:'💡',l:'Lights',k:'shortcut',v:'Lights'},{i:'🎵',l:'Music',k:'url',v:'music://'},{i:'🏠',l:'Hook',k:'hook',v:'https://example.com/hook'}]};
 const PRE={Dark:{bg:'#000000',tile:'#1c1c1e',text:'#ffffff',sub:'#8e8e93',accent:'#0a84ff'},Midnight:{bg:'#0b1020',tile:'#161d36',text:'#e8ecff',sub:'#8791b8',accent:'#7c9cff'},Forest:{bg:'#06100a',tile:'#10241a',text:'#e6f4ea',sub:'#7fa38c',accent:'#34c759'},Sunset:{bg:'#14080a',tile:'#2a1216',text:'#fff1e6',sub:'#c49a8a',accent:'#ff9f0a'},Light:{bg:'#f2f2f7',tile:'#ffffff',text:'#1c1c1e',sub:'#6e6e73',accent:'#007aff'}};
 let C;try{C=JSON.parse(localStorage.c)}catch{}C=C||JSON.parse(JSON.stringify(DEF));
+if(C.set.uauto==null)C.set.uauto=true;if(!C.set.urefresh)C.set.urefresh=2;let uOpen=null;
 const applyTheme=()=>{C.theme={...PRE.Dark,...C.theme};for(const k in C.theme)document.documentElement.style.setProperty('--'+k,C.theme[k])};applyTheme();
 const save=()=>localStorage.c=JSON.stringify(C);
 const J=async(u,o)=>{const r=await fetch(u,o);if(!r.ok)throw Error(r.status);return r.json()};
@@ -43,17 +44,21 @@ const L={
 ,usage:async()=>{if(!C.set.ntfy)throw Error('ntfy');
   const t=await(await fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-usage')+'/json?poll=1&since=all')).text();
   const m=t.trim().split('\n').filter(Boolean).map(l=>JSON.parse(l)).filter(e=>e.event=='message').pop();
-  if(!m)return '<h3>AI usage</h3><p>No data yet. Start the PC agent, then tap here.</p>';
-  const d=JSON.parse(m.message),row=(n,x)=>x?`<p><small>${n}</small>${x.left}% left${x.reset?' · resets '+esc(x.reset):''}</p><div class=bar><i style="width:${Math.max(0,Math.min(100,+x.left||0))}%"></i></div>`:'';
-  return `<h3>AI usage · ${new Date(d.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})} · tap to refresh</h3>`+Object.entries(d.sites).map(([k,s])=>
-   `<p><b>${esc(k)}</b></p>`+(s.err?`<p>⚠ ${esc(s.err)}</p>`:row('5h',s.h5)+row('Week',s.week))).join('')}
+  const head=d=>`<h3>AI usage${d?' · '+new Date(d.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''}<button class=ur>↻</button></h3>`;
+  if(!m)return head()+'<p>No data yet. Tap ↻ to check.</p>';
+  const d=JSON.parse(m.message),pct=x=>Math.max(0,Math.min(100,+(x&&x.left)||0));
+  const ring=(r,x,cls)=>{const c=2*Math.PI*r;return `<circle r=${r} class="trk ${cls}"/>`+(x?`<circle r=${r} class="val ${cls}${pct(x)<20?' low':''}" stroke-dasharray="${c*pct(x)/100} ${c}"/>`:'')};
+  const line=(n,x)=>`<p><small>${n}</small>${x?`${pct(x)}% left${x.reset?' · resets '+esc(x.reset):''}`:'n/a'}</p>`;
+  return head(d)+'<div class=dials>'+Object.entries(d.sites).map(([k,s])=>`<div class="dial${uOpen==k?' open':''}" data-k="${esc(k)}">
+   <svg viewBox="-50 -50 100 100">${ring(43,s.h5,'o')}${ring(30,s.week,'i')}<text dy=".35em">${s.err?'⚠':s.h5?pct(s.h5)+'%':'–'}</text></svg><b>${esc({chatgpt:'ChatGPT',claude:'Claude',gemini:'Gemini'}[k]||k)}</b>
+   <div class=det>${s.err?`<p>⚠ ${esc(s.err)}</p>`:line('5 hour',s.h5)+line('Week',s.week)}<p><small>Checked</small>${new Date(d.t).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})}</p></div></div>`).join('')+'</div>'}
 };
 const ERR={signin:'<p class=si>Tap to sign in to Google</p>',401:'<p class=si>Tap to sign in to Google</p>',gid:'<p>Set Google client ID in ⚙ Config</p>',ntfy:'<p>Set ntfy topic in ⚙ Config</p>'};
 async function load(el){try{el.innerHTML=await L[el.dataset.t]()}catch(e){el.innerHTML=ERR[e.message]||'<p>⚠ '+esc(e.message)+'</p>'}}
 const refresh=()=>document.querySelectorAll('.b').forEach(load);
 
-const FLD={weather:[['city','City']],clock:[['h24','24-hour clock','check']],cal:[['gid','Google client ID']],mail:[['gid','Google client ID']],feed:[['ntfy','ntfy topic']],usage:[['ntfy','ntfy topic'],['uipad','Check on this iPad (Userscripts) instead of PC','check']]};
-const back=t=>(FLD[t]||[]).map(([k,l,ty])=>ty=='check'?`<label><input type=checkbox data-f=${k} ${C.set[k]?'checked':''}> ${l}</label>`:`<label>${l}<input data-f=${k} value="${esc(C.set[k]||'')}"></label>`).join('')
+const FLD={weather:[['city','City']],clock:[['h24','24-hour clock','check']],cal:[['gid','Google client ID']],mail:[['gid','Google client ID']],feed:[['ntfy','ntfy topic']],usage:[['ntfy','ntfy topic'],['uauto','Auto-check','check'],['urefresh','Check every (minutes)','num'],['uipad','Check on this iPad (Userscripts) instead of PC','check']]};
+const back=t=>(FLD[t]||[]).map(([k,l,ty])=>ty=='check'?`<label><input type=checkbox data-f=${k} ${C.set[k]?'checked':''}> ${l}</label>`:`<label>${l}<input data-f=${k} ${ty=='num'?'type=number min=1 inputmode=numeric':''} value="${esc(C.set[k]||'')}"></label>`).join('')
  +(t=='weather'?'<button class=loc>📍 Use my location</button>':'')+(t=='cal'||t=='mail'?'<button class=gsi>Sign in to Google</button>':'')+'<button class=ok>Done</button>';
 const idx=()=>Math.round($('#pages').scrollLeft/$('#pages').clientWidth)||0;
 const dots=()=>document.querySelectorAll('#dots b').forEach((d,i)=>d.classList.toggle('on',i==idx()));
@@ -95,9 +100,9 @@ $('#app').addEventListener('click',e=>{
   else if(x.closest('.bk'))return;
   else return tl.classList.add('flipped');
   save();render()}
- else if(tl.querySelector('.b[data-t=usage]')&&C.set.ntfy){const b=tl.querySelector('.b');const h=b.querySelector('h3');if(h)h.textContent='AI usage · checking…';
-  if(C.set.uipad){const u='https://claude.ai/settings/usage#dashrun='+encodeURIComponent(C.set.ntfy);location.href=navigator.standalone?'x-safari-'+u:u}
-  else{fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-run'),{method:'POST',body:'run'}).catch(()=>{});setTimeout(()=>load(b),9e4)}}
+ else if(e.target.closest('.ur'))runUsage();
+ else if(e.target.closest('.dial')){const k=e.target.closest('.dial').dataset.k;uOpen=uOpen==k?null:k;
+  document.querySelectorAll('.dial').forEach(d=>d.classList.toggle('open',d.dataset.k==uOpen))}
  else if(tl.querySelector('.si'))signIn().then(refresh,e=>alert('Sign-in failed: '+e.message))});
 $('#addT').onclick=()=>{const t=prompt('Tile: '+Object.keys(L).join(', '));if(L.hasOwnProperty(t)){C.pages[idx()].push({t,s:'m'});save();render()}};
 $('#delP').onclick=()=>{const i=idx();if(C.pages.length<2)return alert('Can\'t delete the last page');
@@ -133,6 +138,15 @@ $('#tdone').onclick=()=>hide($('#tdlg'));
 $('#thm').onclick=()=>{themeUI();show($('#tdlg'))};
 $('#tdlg').addEventListener('click',e=>{const n=e.target.dataset.n;if(n){C.theme={...PRE[n]};applyTheme();save();themeUI()}});
 $('#tdlg').addEventListener('input',e=>{const k=e.target.dataset.c;if(k){C.theme[k]=e.target.value;applyTheme();save()}});
+
+// AI usage: ask for a fresh check (PC agent via ntfy, or this iPad's Safari loop), then re-read results
+function runUsage(){if(!C.set.ntfy)return;localStorage.ul=Date.now(); // persisted: the iPad loop reloads this page
+ document.querySelectorAll('.b[data-t=usage] h3').forEach(h=>h.firstChild.textContent='AI usage · checking… ');
+ if(C.set.uipad){const u='https://claude.ai/settings/usage#dashrun='+encodeURIComponent(C.set.ntfy);location.href=navigator.standalone?'x-safari-'+u:u}
+ else{fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-run'),{method:'POST',body:'run'}).catch(()=>{});
+  setTimeout(()=>document.querySelectorAll('.b[data-t=usage]').forEach(load),6e4)}}
+setInterval(()=>{if(!C.set.uauto||(C.set.uipad&&navigator.standalone)||document.hidden||document.body.classList.contains('edit')||!document.querySelector('.b[data-t=usage]'))return;
+ if(Date.now()-(+localStorage.ul||0)>=Math.max(1,+C.set.urefresh||2)*6e4)runUsage()},15e3);
 
 // night dimming + small random drift each minute against burn-in
 const rnd=()=>Math.round(Math.random()*16-8);

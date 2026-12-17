@@ -48,3 +48,15 @@ input:focus{outline:2px solid var(--accent)}
 .tile .bk,.tile.flipped .f:not(.bk){pointer-events:none}.tile.flipped .bk{pointer-events:auto}
 dialog:not([open]){display:none}dialog[open]{position:fixed;top:5%;left:0;right:0;margin:auto;z-index:30}
 .bar{height:6px;border-radius:3px;background:#ffffff22;margin:2px 0 8px}.bar i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+.tile h3 .ur{float:right;padding:0 10px;margin-top:-4px;font-size:18px;background:none;color:var(--accent)}
+.dials{display:flex;flex-wrap:wrap;justify-content:space-around;gap:10px}
+.dial{flex:1;min-width:110px;max-width:220px;text-align:center;position:relative}
+.dial svg{width:100%;transform:rotate(-90deg)}
+.dial circle{fill:none;stroke-linecap:round}
+.dial .trk{stroke:#ffffff18}.dial .val{stroke:var(--accent);transition:stroke-dasharray .8s}
+.dial .o{stroke-width:7}.dial .i{stroke-width:5}.dial .val.i{opacity:.4}.dial .val.low{stroke:#ff453a}
+.dial text{transform:rotate(90deg);fill:var(--text);font-size:20px;text-anchor:middle;font-weight:300}
+.dial b{display:block;font-weight:500}
+.dial .det{display:none;text-align:left;font-size:15px}.dial.open .det{display:block}
+.dial.open svg{width:60%}
+.dial .det p{white-space:normal}
