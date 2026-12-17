@@ -47,3 +47,4 @@ input:focus{outline:2px solid var(--accent)}
 .edit .front-pad,.edit .f:not(.bk){padding-top:44px}
 .tile .bk,.tile.flipped .f:not(.bk){pointer-events:none}.tile.flipped .bk{pointer-events:auto}
 dialog:not([open]){display:none}dialog[open]{position:fixed;top:5%;left:0;right:0;margin:auto;z-index:30}
+.bar{height:6px;border-radius:3px;background:#ffffff22;margin:2px 0 8px}.bar i{display:block;height:100%;border-radius:3px;background:var(--accent)}

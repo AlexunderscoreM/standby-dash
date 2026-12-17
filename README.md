@@ -21,3 +21,11 @@ Limit: tokens last about 1h, so a Google tile shows "Tap to sign in" again after
 `set.city` (weather), `set.ntfy` (topic name; anyone who knows it can read it, so pick a long random one), `set.nightFrom`/`nightTo`. Copy this JSON to back up your layout.
 Edit mode: tap a tile or dock button to flip it and edit its settings (city, ntfy topic, Google client ID, button action). 🎨 Theme changes colors live.
 Hot-key `k`: `url` (e.g. `maps://`), `shortcut` (Shortcut name), `hook` (POSTs to a webhook).
+
+## AI usage tile (runs on your Windows PC)
+The iPad can't run a browser robot, so `pc-agent/` runs on your PC with your real Chrome. It reads the 5-hour and weekly limits from ChatGPT (Codex usage page), Claude and Gemini, then posts them to ntfy for the **usage** tile.
+1. Install Node.js 18+ from nodejs.org. Then in a terminal: `cd pc-agent` and `npm install`
+2. `node usage.js login`: Chrome opens. Log in to each tab, then close the window. Your session is saved in `pc-agent/profile/`, which is git-ignored, so keep it private.
+3. `node usage.js YOURTOPIC`: use the same ntfy topic you set on the dashboard. It checks every 15 min. Tapping the tile on the iPad asks for a fresh check.
+4. To start it automatically, use Task Scheduler → Create Basic Task → "When I log on" → Program `node`, arguments `usage.js YOURTOPIC`, start in the `pc-agent` folder.
+After each run, `pc-agent/debug/<site>.txt` and `.png` show what the page looked like. If a site shows ⚠, send me that text so I can tune the parser or URL. Test: `npm test`.

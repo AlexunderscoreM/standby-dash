@@ -1,0 +1,1 @@
+{"name":"usage-agent","private":true,"scripts":{"test":"node test.js"},"dependencies":{"playwright":"^1.49.0"}}

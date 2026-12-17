@@ -40,12 +40,19 @@ const L={
   const t=await(await fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy)+'/json?poll=1&since=24h')).text();
   const ev=t.trim().split('\n').filter(Boolean).map(l=>JSON.parse(l)).filter(e=>e.event=='message').slice(-6).reverse();
   return '<h3>Feed</h3>'+(ev.map(e=>`<p><small>${new Date(e.time*1e3).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small>${esc((e.title?e.title+': ':'')+e.message)}</p>`).join('')||'<p>Nothing new</p>')}
+,usage:async()=>{if(!C.set.ntfy)throw Error('ntfy');
+  const t=await(await fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-usage')+'/json?poll=1&since=all')).text();
+  const m=t.trim().split('\n').filter(Boolean).map(l=>JSON.parse(l)).filter(e=>e.event=='message').pop();
+  if(!m)return '<h3>AI usage</h3><p>No data yet. Start the PC agent, then tap here.</p>';
+  const d=JSON.parse(m.message),row=(n,x)=>x?`<p><small>${n}</small>${x.left}% left${x.reset?' · resets '+esc(x.reset):''}</p><div class=bar><i style="width:${Math.max(0,Math.min(100,+x.left||0))}%"></i></div>`:'';
+  return `<h3>AI usage · ${new Date(d.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})} · tap to refresh</h3>`+Object.entries(d.sites).map(([k,s])=>
+   `<p><b>${esc(k)}</b></p>`+(s.err?`<p>⚠ ${esc(s.err)}</p>`:row('5h',s.h5)+row('Week',s.week))).join('')}
 };
 const ERR={signin:'<p class=si>Tap to sign in to Google</p>',401:'<p class=si>Tap to sign in to Google</p>',gid:'<p>Set Google client ID in ⚙ Config</p>',ntfy:'<p>Set ntfy topic in ⚙ Config</p>'};
 async function load(el){try{el.innerHTML=await L[el.dataset.t]()}catch(e){el.innerHTML=ERR[e.message]||'<p>⚠ '+esc(e.message)+'</p>'}}
 const refresh=()=>document.querySelectorAll('.b').forEach(load);
 
-const FLD={weather:[['city','City']],clock:[['h24','24-hour clock','check']],cal:[['gid','Google client ID']],mail:[['gid','Google client ID']],feed:[['ntfy','ntfy topic']]};
+const FLD={weather:[['city','City']],clock:[['h24','24-hour clock','check']],cal:[['gid','Google client ID']],mail:[['gid','Google client ID']],feed:[['ntfy','ntfy topic']],usage:[['ntfy','ntfy topic (same as PC agent)']]};
 const back=t=>(FLD[t]||[]).map(([k,l,ty])=>ty=='check'?`<label><input type=checkbox data-f=${k} ${C.set[k]?'checked':''}> ${l}</label>`:`<label>${l}<input data-f=${k} value="${esc(C.set[k]||'')}"></label>`).join('')
  +(t=='weather'?'<button class=loc>📍 Use my location</button>':'')+(t=='cal'||t=='mail'?'<button class=gsi>Sign in to Google</button>':'')+'<button class=ok>Done</button>';
 const idx=()=>Math.round($('#pages').scrollLeft/$('#pages').clientWidth)||0;
@@ -88,6 +95,8 @@ $('#app').addEventListener('click',e=>{
   else if(x.closest('.bk'))return;
   else return tl.classList.add('flipped');
   save();render()}
+ else if(tl.querySelector('.b[data-t=usage]')&&C.set.ntfy){const b=tl.querySelector('.b');const h=b.querySelector('h3');if(h)h.textContent='AI usage · checking…';
+  fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-run'),{method:'POST',body:'run'}).catch(()=>{});setTimeout(()=>load(b),9e4)}
  else if(tl.querySelector('.si'))signIn().then(refresh,e=>alert('Sign-in failed: '+e.message))});
 $('#addT').onclick=()=>{const t=prompt('Tile: '+Object.keys(L).join(', '));if(L.hasOwnProperty(t)){C.pages[idx()].push({t,s:'m'});save();render()}};
 $('#delP').onclick=()=>{const i=idx();if(C.pages.length<2)return alert('Can\'t delete the last page');
