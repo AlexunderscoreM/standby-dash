@@ -6,7 +6,8 @@ const DEF={set:{city:'New York',ntfy:'',gid:'',nightFrom:22,nightTo:6},
  dock:[{i:'💡',l:'Lights',k:'shortcut',v:'Lights'},{i:'🎵',l:'Music',k:'url',v:'music://'},{i:'🏠',l:'Hook',k:'hook',v:'https://example.com/hook'}]};
 const PRE={Dark:{bg:'#000000',tile:'#1c1c1e',text:'#ffffff',sub:'#8e8e93',accent:'#0a84ff'},Midnight:{bg:'#0b1020',tile:'#161d36',text:'#e8ecff',sub:'#8791b8',accent:'#7c9cff'},Forest:{bg:'#06100a',tile:'#10241a',text:'#e6f4ea',sub:'#7fa38c',accent:'#34c759'},Sunset:{bg:'#14080a',tile:'#2a1216',text:'#fff1e6',sub:'#c49a8a',accent:'#ff9f0a'},Light:{bg:'#f2f2f7',tile:'#ffffff',text:'#1c1c1e',sub:'#6e6e73',accent:'#007aff'}};
 let C;try{C=JSON.parse(localStorage.c)}catch{}C=C||JSON.parse(JSON.stringify(DEF));
-if(C.set.uauto==null)C.set.uauto=true;if(!C.set.urefresh)C.set.urefresh=2;let uOpen=null;
+if(C.set.uauto==null)C.set.uauto=true;
+if(!C.set.uadded){C.set.uadded=1;if(!C.pages.some(p=>p.some(t=>t.t=='usage')))C.pages.push([{t:'usage',s:'l'}]);localStorage.c=JSON.stringify(C)}if(!C.set.urefresh)C.set.urefresh=2;let uOpen=null;
 const applyTheme=()=>{C.theme={...PRE.Dark,...C.theme};for(const k in C.theme)document.documentElement.style.setProperty('--'+k,C.theme[k])};applyTheme();
 const save=()=>localStorage.c=JSON.stringify(C);
 const J=async(u,o)=>{const r=await fetch(u,o);if(!r.ok)throw Error(r.status);return r.json()};
@@ -41,17 +42,16 @@ const L={
   const t=await(await fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy)+'/json?poll=1&since=24h')).text();
   const ev=t.trim().split('\n').filter(Boolean).map(l=>JSON.parse(l)).filter(e=>e.event=='message').slice(-6).reverse();
   return '<h3>Feed</h3>'+(ev.map(e=>`<p><small>${new Date(e.time*1e3).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small>${esc((e.title?e.title+': ':'')+e.message)}</p>`).join('')||'<p>Nothing new</p>')}
-,usage:async()=>{if(!C.set.ntfy)throw Error('ntfy');
-  const t=await(await fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-usage')+'/json?poll=1&since=all')).text();
+,usage:async()=>{let note='';const t=!C.set.ntfy?'':await(await fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-usage')+'/json?poll=1&since=all')).text();
   const m=t.trim().split('\n').filter(Boolean).map(l=>JSON.parse(l)).filter(e=>e.event=='message').pop();
-  const head=d=>`<h3>AI usage${d?' · '+new Date(d.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''}<button class=ur>↻</button></h3>`;
-  if(!m)return head()+'<p>No data yet. Tap ↻ to check.</p>';
-  const d=JSON.parse(m.message),pct=x=>Math.max(0,Math.min(100,+(x&&x.left)||0));
+  const head=d=>`<h3>AI usage${d&&d.t?' · '+new Date(d.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''}<button class=ur>↻</button></h3>`;
+  if(!C.set.ntfy)note='<p>Long-press, tap this tile and set an ntfy topic to start.</p>';else if(!m)note='<p>No data yet. Tap ↻ to check.</p>';
+  const d=m?JSON.parse(m.message):{t:0,sites:{claude:{},chatgpt:{},gemini:{}}},pct=x=>Math.max(0,Math.min(100,+(x&&x.left)||0));
   const ring=(r,x,cls)=>{const c=2*Math.PI*r;return `<circle r=${r} class="trk ${cls}"/>`+(x?`<circle r=${r} class="val ${cls}${pct(x)<20?' low':''}" stroke-dasharray="${c*pct(x)/100} ${c}"/>`:'')};
   const line=(n,x)=>`<p><small>${n}</small>${x?`${pct(x)}% left${x.reset?' · resets '+esc(x.reset):''}`:'n/a'}</p>`;
-  return head(d)+'<div class=dials>'+Object.entries(d.sites).map(([k,s])=>`<div class="dial${uOpen==k?' open':''}" data-k="${esc(k)}">
+  return head(d)+note+'<div class=dials>'+Object.entries(d.sites).map(([k,s])=>`<div class="dial${uOpen==k?' open':''}" data-k="${esc(k)}">
    <svg viewBox="-50 -50 100 100">${ring(43,s.h5,'o')}${ring(30,s.week,'i')}<text dy=".35em">${s.err?'⚠':s.h5?pct(s.h5)+'%':'–'}</text></svg><b>${esc({chatgpt:'ChatGPT',claude:'Claude',gemini:'Gemini'}[k]||k)}</b>
-   <div class=det>${s.err?`<p>⚠ ${esc(s.err)}</p>`:line('5 hour',s.h5)+line('Week',s.week)}<p><small>Checked</small>${new Date(d.t).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})}</p></div></div>`).join('')+'</div>'}
+   <div class=det>${s.err?`<p>⚠ ${esc(s.err)}</p>`:line('5 hour',s.h5)+line('Week',s.week)}${d.t?`<p><small>Checked</small>${new Date(d.t).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})}</p>`:''}</div></div>`).join('')+'</div>'}
 };
 const ERR={signin:'<p class=si>Tap to sign in to Google</p>',401:'<p class=si>Tap to sign in to Google</p>',gid:'<p>Set Google client ID in ⚙ Config</p>',ntfy:'<p>Set ntfy topic in ⚙ Config</p>'};
 async function load(el){try{el.innerHTML=await L[el.dataset.t]()}catch(e){el.innerHTML=ERR[e.message]||'<p>⚠ '+esc(e.message)+'</p>'}}
