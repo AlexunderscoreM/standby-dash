@@ -4,7 +4,9 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const DEF={set:{city:'New York',ntfy:'',gid:'',nightFrom:22,nightTo:6},
  pages:[[{t:'clock',s:'l'},{t:'weather',s:'m'},{t:'cal',s:'m'}],[{t:'mail',s:'m'},{t:'feed',s:'l'}]],
  dock:[{i:'💡',l:'Lights',k:'shortcut',v:'Lights'},{i:'🎵',l:'Music',k:'url',v:'music://'},{i:'🏠',l:'Hook',k:'hook',v:'https://example.com/hook'}]};
+const PRE={Dark:{bg:'#000000',tile:'#1c1c1e',text:'#ffffff',sub:'#8e8e93',accent:'#0a84ff'},Midnight:{bg:'#0b1020',tile:'#161d36',text:'#e8ecff',sub:'#8791b8',accent:'#7c9cff'},Forest:{bg:'#06100a',tile:'#10241a',text:'#e6f4ea',sub:'#7fa38c',accent:'#34c759'},Sunset:{bg:'#14080a',tile:'#2a1216',text:'#fff1e6',sub:'#c49a8a',accent:'#ff9f0a'},Light:{bg:'#f2f2f7',tile:'#ffffff',text:'#1c1c1e',sub:'#6e6e73',accent:'#007aff'}};
 let C;try{C=JSON.parse(localStorage.c)}catch{}C=C||structuredClone(DEF);
+const applyTheme=()=>{C.theme={...PRE.Dark,...C.theme};for(const k in C.theme)document.documentElement.style.setProperty('--'+k,C.theme[k])};applyTheme();
 const save=()=>localStorage.c=JSON.stringify(C);
 const J=async(u,o)=>{const r=await fetch(u,o);if(!r.ok)throw Error(r.status);return r.json()};
 
@@ -18,7 +20,7 @@ const signIn=()=>new Promise((ok,no)=>google.accounts.oauth2.initTokenClient({cl
 
 const wx=c=>c==0?'☀️':c<4?'⛅':c<50?'🌫':c<70?'🌧':c<80?'❄️':c<95?'🌧':'⛈';
 const L={
- clock:()=>{const d=new Date();return `<div class=clk>${d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</div><div>${d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'})}</div>`},
+ clock:()=>{const d=new Date();return `<div class=clk>${d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit',hour12:!C.set.h24})}</div><div>${d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'})}</div>`},
  weather:async()=>{const s=C.set;
   if(s.geo?.q!==s.city){const r=(await J('https://geocoding-api.open-meteo.com/v1/search?count=1&name='+encodeURIComponent(s.city))).results?.[0];if(!r)throw Error('city not found');s.geo={q:s.city,lat:r.latitude,lon:r.longitude};save()}
   const w=await J(`https://api.open-meteo.com/v1/forecast?latitude=${s.geo.lat}&longitude=${s.geo.lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=auto`);
@@ -40,30 +42,43 @@ const ERR={signin:'<p class=si>Tap to sign in to Google</p>',401:'<p class=si>Ta
 async function load(el){try{el.innerHTML=await L[el.dataset.t]()}catch(e){el.innerHTML=ERR[e.message]||'<p>⚠ '+esc(e.message)+'</p>'}}
 const refresh=()=>document.querySelectorAll('.b').forEach(load);
 
+const FLD={weather:[['city','City']],clock:[['h24','24-hour clock','check']],cal:[['gid','Google client ID']],mail:[['gid','Google client ID']],feed:[['ntfy','ntfy topic']]};
+const back=t=>(FLD[t]||[]).map(([k,l,ty])=>ty=='check'?`<label><input type=checkbox data-f=${k} ${C.set[k]?'checked':''}> ${l}</label>`:`<label>${l}<input data-f=${k} value="${esc(C.set[k]||'')}"></label>`).join('')
+ +(t=='weather'?'<button class=loc>📍 Use my location</button>':'')+(t=='cal'||t=='mail'?'<button class=gsi>Sign in to Google</button>':'')+'<button class=ok>Done</button>';
 const idx=()=>Math.round($('#pages').scrollLeft/$('#pages').clientWidth)||0;
 const dots=()=>document.querySelectorAll('#dots b').forEach((d,i)=>d.classList.toggle('on',i==idx()));
 function render(){
- $('#pages').innerHTML=C.pages.map((p,pi)=>`<section>${p.map((t,i)=>`<div class="tile ${t.s}" data-p=${pi} data-i=${i}><i class=rm>✕</i><i class=sz>⤢</i><div class=b data-t=${t.t}></div></div>`).join('')}</section>`).join('');
+ $('#pages').innerHTML=C.pages.map((p,pi)=>`<section>${p.map((t,i)=>`<div class="tile ${t.s}" data-p=${pi} data-i=${i}><i class=rm>✕</i><i class=sz>⤢</i><div class=in><div class=f><div class=b data-t=${t.t}></div></div><div class='f bk'>${back(t.t)}</div></div></div>`).join('')}</section>`).join('');
  $('#dots').innerHTML=C.pages.map(()=>'<b></b>').join('');
  $('#dock').innerHTML=C.dock.map((b,i)=>`<button data-k=${i}><span>${esc(b.i)}</span><small>${esc(b.l)}</small></button>`).join('');
  dots();refresh()}
 $('#pages').onscroll=dots;
 
-const edit=on=>{document.body.classList.toggle('edit',on);$('#bar').hidden=!on};
+const edit=on=>{document.body.classList.toggle('edit',on);$('#bar').hidden=!on;if(!on){$('#card').hidden=true;document.querySelectorAll('.flipped').forEach(t=>t.classList.remove('flipped'));refresh()}};
 function fire(b){if(b.k=='hook')fetch(b.v,{method:'POST',mode:'no-cors'}).catch(()=>{});
  else location.href=b.k=='shortcut'?'shortcuts://run-shortcut?name='+encodeURIComponent(b.v):b.v}
-function editBtn(i){const b=C.dock[i]||{i:'⭐',l:'',k:'url',v:''};
- const ic=prompt('Icon (emoji). Blank = delete',b.i);if(ic===null)return;
- if(!ic)C.dock.splice(i,1);else{let k=(prompt('Action: url, shortcut or hook',b.k)||b.k).trim();if(!['url','shortcut','hook'].includes(k))k='url';
-  C.dock[i]={i:ic,l:prompt('Label',b.l)??b.l,k,v:prompt(k=='shortcut'?'Shortcut name':k=='hook'?'Webhook URL':'URL or app link',b.v)??b.v}}
- save();render()}
+function editBtn(i){const b=C.dock[i]||{i:'⭐',l:'',k:'url',v:''},c=$('#card');
+ c.innerHTML=`<input id=ci value="${esc(b.i)}" maxlength=4 placeholder=Icon><input id=cl placeholder=Label value="${esc(b.l)}"><select id=ck>${['url','shortcut','hook'].map(k=>`<option ${k==b.k?'selected':''}>${k}</option>`).join('')}</select><input id=cv placeholder="URL / Shortcut name / webhook URL" value="${esc(b.v)}"><div><button id=cs>Save</button><button id=cd>Delete</button><button id=cx>Cancel</button></div>`;
+ c.hidden=false;c.style.animation='none';c.offsetWidth;c.style.animation='';
+ const done=()=>{c.hidden=true;save();render()};
+ $('#cs').onclick=()=>{if(!$('#ci').value)return;C.dock[i]={i:$('#ci').value,l:$('#cl').value,k:$('#ck').value,v:$('#cv').value};done()};
+ $('#cd').onclick=()=>{if(C.dock[i])C.dock.splice(i,1);done()};
+ $('#cx').onclick=()=>c.hidden=true}
 
 $('#app').addEventListener('click',e=>{
  const ed=document.body.classList.contains('edit'),tl=e.target.closest('.tile'),bt=e.target.closest('#dock button');
  if(bt)return ed?editBtn(+bt.dataset.k):fire(C.dock[+bt.dataset.k]);
  if(!tl)return;
  const a=C.pages[tl.dataset.p],i=+tl.dataset.i;
- if(ed){if(e.target.closest('.rm'))a.splice(i,1);else if(e.target.closest('.sz'))a[i].s='sml'['sml'.indexOf(a[i].s)+1]||'s';else return;save();render()}
+ if(lm){lm=0;return}
+ if(ed){const x=e.target;
+  if(x.closest('.rm'))a.splice(i,1);else if(x.closest('.sz'))a[i].s='sml'['sml'.indexOf(a[i].s)+1]||'s';
+  else if(x.closest('.ok')){tl.classList.remove('flipped');save();refresh();return}
+  else if(x.closest('.loc'))return navigator.geolocation.getCurrentPosition(p=>{C.set.city='My location';C.set.geo={q:'My location',lat:p.coords.latitude,lon:p.coords.longitude};tl.querySelector('[data-f=city]').value='My location';save()},er=>alert('Location failed: '+er.message));
+  else if(x.closest('.gsi'))return signIn().catch(er=>alert('Sign-in failed: '+er.message));
+  else if(x.closest('.bk'))return;
+  else return tl.classList.add('flipped');
+  save();render()}
  else if(tl.querySelector('.si'))signIn().then(refresh,e=>alert('Sign-in failed: '+e.message))});
 $('#addT').onclick=()=>{const t=prompt('Tile: '+Object.keys(L).join(', '));if(L[t]){C.pages[idx()].push({t,s:'m'});save();render()}};
 $('#addP').onclick=()=>{C.pages.push([]);save();render();$('#pages').scrollTo({left:1e5})};
@@ -71,20 +86,28 @@ $('#addB').onclick=()=>editBtn(C.dock.length);
 $('#done').onclick=()=>edit(false);
 $('#cfg').onclick=()=>{$('#ta').value=JSON.stringify(C,null,1);$('#dlg').showModal()};
 $('#dlg').onclose=()=>{if($('#dlg').returnValue!='ok')return;
- try{const n=JSON.parse($('#ta').value);if(!n.set||!Array.isArray(n.pages)||!Array.isArray(n.dock))throw 0;C=n;save();render()}catch{alert('Invalid config')}};
+ try{const n=JSON.parse($('#ta').value);if(!n.set||!Array.isArray(n.pages)||!Array.isArray(n.dock))throw 0;C=n;applyTheme();save();render()}catch{alert('Invalid config')}};
 
 // long-press to enter edit mode; drag a tile onto another on the same page to reorder (shortcut: no cross-page drag, use ⚙ JSON)
-let lp,drag,o0;
-$('#pages').addEventListener('pointerdown',e=>{const t=e.target.closest('.tile');if(!t||e.target.closest('.rm,.sz'))return;
- if(!document.body.classList.contains('edit')){o0=[e.clientX,e.clientY];lp=setTimeout(()=>edit(true),600);return}
+let lp,drag,o0,lm;
+$('#pages').addEventListener('input',e=>{const k=e.target.dataset.f;if(k){C.set[k]=e.target.type=='checkbox'?e.target.checked:e.target.value;save()}});
+$('#pages').addEventListener('pointerdown',e=>{const t=e.target.closest('.tile');if(!t||e.target.closest('.rm,.sz,.bk'))return;
+ if(!document.body.classList.contains('edit')){o0=[e.clientX,e.clientY];lp=setTimeout(()=>{edit(true);lm=1},600);return}
  drag={t,x:e.clientX,y:e.clientY};t.setPointerCapture(e.pointerId);t.classList.add('drag')});
 $('#pages').addEventListener('pointermove',e=>{
  if(lp&&Math.hypot(e.clientX-o0[0],e.clientY-o0[1])>10)clearTimeout(lp);
- if(drag)drag.t.style.transform=`translate(${e.clientX-drag.x}px,${e.clientY-drag.y}px)`});
-['pointerup','pointercancel'].forEach(n=>$('#pages').addEventListener(n,e=>{clearTimeout(lp);if(!drag)return;
- const {t}=drag;drag=null;t.style.transform='';t.classList.remove('drag');
+ if(drag){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)drag.m=1;drag.t.style.transform=`translate(${e.clientX-drag.x}px,${e.clientY-drag.y}px)`}});
+['pointerup','pointercancel'].forEach(n=>$('#pages').addEventListener(n,e=>{clearTimeout(lp);if(lm&&!drag)setTimeout(()=>lm=0,100);if(!drag)return;
+ const {t}=drag;if(drag.m){lm=1;setTimeout(()=>lm=0,100)}drag=null;t.style.transform='';t.classList.remove('drag');
  t.style.visibility='hidden';const o=document.elementFromPoint(e.clientX,e.clientY)?.closest('.tile');t.style.visibility='';
  if(o&&o!==t&&o.dataset.p==t.dataset.p){const a=C.pages[t.dataset.p],[m]=a.splice(+t.dataset.i,1);a.splice(+o.dataset.i,0,m);save();render()}}));
+
+const TN=[['bg','Background'],['tile','Tiles'],['text','Text'],['sub','Secondary text'],['accent','Accent']];
+function themeUI(){$('#pre').innerHTML=Object.keys(PRE).map(n=>`<button data-n=${n}>${n}</button>`).join('');
+ $('#cols').innerHTML=TN.map(([k,l])=>`<label>${l}<input type=color data-c=${k} value=${C.theme[k]}></label>`).join('')}
+$('#thm').onclick=()=>{themeUI();$('#tdlg').showModal()};
+$('#tdlg').addEventListener('click',e=>{const n=e.target.dataset.n;if(n){C.theme={...PRE[n]};applyTheme();save();themeUI()}});
+$('#tdlg').addEventListener('input',e=>{const k=e.target.dataset.c;if(k){C.theme[k]=e.target.value;applyTheme();save()}});
 
 // night dimming + small random drift each minute against burn-in
 const rnd=()=>Math.round(Math.random()*16-8);

@@ -19,4 +19,5 @@ Limit: tokens last about 1h, so a Google tile shows "Tap to sign in" again after
 
 ## Other settings (⚙ Config, JSON)
 `set.city` (weather), `set.ntfy` (topic name; anyone who knows it can read it, so pick a long random one), `set.nightFrom`/`nightTo`. Copy this JSON to back up your layout.
+Edit mode: tap a tile or dock button to flip it and edit its settings (city, ntfy topic, Google client ID, button action). 🎨 Theme changes colors live.
 Hot-key `k`: `url` (e.g. `maps://`), `shortcut` (Shortcut name), `hook` (POSTs to a webhook).
