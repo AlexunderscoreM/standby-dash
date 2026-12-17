@@ -13,17 +13,20 @@ const J=async(u,o)=>{const r=await fetch(u,o);if(!r.ok)throw Error(r.status);ret
 // Google: token lasts ~1h, so shortcut: re-tap a tile to sign in hourly (no refresh tokens without a server)
 let tok;try{tok=JSON.parse(localStorage.g)}catch{}
 const G=u=>{if(!C.set.gid)throw Error('gid');if(!tok||tok.e<Date.now())throw Error('signin');return J(u,{headers:{Authorization:'Bearer '+tok.t}})};
-const signIn=()=>new Promise((ok,no)=>google.accounts.oauth2.initTokenClient({client_id:C.set.gid,
- scope:'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.readonly',
- callback:r=>{if(r.error)return no(Error(r.error));tok={t:r.access_token,e:Date.now()+r.expires_in*1e3-6e4};localStorage.g=JSON.stringify(tok);ok()},
- error_callback:no}).requestAccessToken());
+const signIn=()=>{const st=crypto.getRandomValues(new Uint32Array(2)).join('');localStorage.gs=st;
+ location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:C.set.gid,redirect_uri:location.origin+location.pathname,response_type:'token',state:st,include_granted_scopes:'true',
+  scope:'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.readonly'});return new Promise(()=>{})};
+{const h=new URLSearchParams(location.hash.slice(1));if(h.get('access_token')||h.get('error')){
+ if(h.get('access_token')&&h.get('state')===localStorage.gs){tok={t:h.get('access_token'),e:Date.now()+h.get('expires_in')*1e3-6e4};localStorage.g=JSON.stringify(tok)}
+ history.replaceState(null,'',location.pathname)}}
 
 const wx=c=>c==0?'☀️':c<4?'⛅':c<50?'🌫':c<70?'🌧':c<80?'❄️':c<95?'🌧':'⛈';
 const L={
- clock:()=>{const d=new Date();return `<div class=clk>${d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit',hour12:!C.set.h24})}</div><div>${d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'})}</div>`},
+ clock:()=>{const d=new Date(),z=C.set.tz;return `<div class=clk>${d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit',hour12:!C.set.h24,timeZone:z})}</div><div>${esc(C.set.city)} · ${d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric',timeZone:z})}</div>`},
  weather:async()=>{const s=C.set;
   if(s.geo?.q!==s.city){const r=(await J('https://geocoding-api.open-meteo.com/v1/search?count=1&name='+encodeURIComponent(s.city))).results?.[0];if(!r)throw Error('city not found');s.geo={q:s.city,lat:r.latitude,lon:r.longitude};save()}
   const w=await J(`https://api.open-meteo.com/v1/forecast?latitude=${s.geo.lat}&longitude=${s.geo.lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=auto`);
+  if(w.timezone&&s.tz!==w.timezone){s.tz=w.timezone;save();document.querySelectorAll('.b[data-t=clock]').forEach(el=>el.innerHTML=L.clock())}
   return `<h3>${esc(s.city)}</h3><span class=big>${wx(w.current.weather_code)} ${Math.round(w.current.temperature_2m)}°F</span><p>H ${Math.round(w.daily.temperature_2m_max[0])}° · L ${Math.round(w.daily.temperature_2m_min[0])}°</p>`},
  cal:async()=>{const d=await G('https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=5&timeMin='+encodeURIComponent(new Date().toISOString()));
   return '<h3>Calendar</h3>'+(d.items.map(e=>{const t=e.start.dateTime?new Date(e.start.dateTime):new Date(e.start.date+'T00:00');
@@ -74,30 +77,41 @@ $('#app').addEventListener('click',e=>{
  if(ed){const x=e.target;
   if(x.closest('.rm'))a.splice(i,1);else if(x.closest('.sz'))a[i].s='sml'['sml'.indexOf(a[i].s)+1]||'s';
   else if(x.closest('.ok')){tl.classList.remove('flipped');save();refresh();return}
-  else if(x.closest('.loc'))return navigator.geolocation.getCurrentPosition(p=>{C.set.city='My location';C.set.geo={q:'My location',lat:p.coords.latitude,lon:p.coords.longitude};tl.querySelector('[data-f=city]').value='My location';save()},er=>alert('Location failed: '+er.message));
+  else if(x.closest('.loc')){const btn=x.closest('.loc');btn.textContent='Locating…';
+   if(!navigator.geolocation)return btn.textContent='📍 Use my location',alert('Location not available in this browser');
+   return navigator.geolocation.getCurrentPosition(async p=>{const lat=p.coords.latitude,lon=p.coords.longitude;let n='My location';
+    try{const r=await Promise.race([new Promise((_,no)=>setTimeout(no,5e3)),J(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`)]);n=r.city||r.locality||n}catch{}
+    try{C.set.city=n;C.set.geo={q:n,lat,lon};save();const ci=tl.querySelector('[data-f=city]');if(ci)ci.value=n;refresh()}finally{btn.textContent='📍 Use my location'}},
+    er=>{btn.textContent='📍 Use my location';alert('Location failed: '+er.message+(er.code==1?'\nAllow it in Settings → Privacy & Security → Location Services → Safari Websites (While Using).':''))},
+    {timeout:15000,maximumAge:6e5})}
   else if(x.closest('.gsi'))return signIn().catch(er=>alert('Sign-in failed: '+er.message));
   else if(x.closest('.bk'))return;
   else return tl.classList.add('flipped');
   save();render()}
  else if(tl.querySelector('.si'))signIn().then(refresh,e=>alert('Sign-in failed: '+e.message))});
-$('#addT').onclick=()=>{const t=prompt('Tile: '+Object.keys(L).join(', '));if(L[t]){C.pages[idx()].push({t,s:'m'});save();render()}};
+$('#addT').onclick=()=>{const t=prompt('Tile: '+Object.keys(L).join(', '));if(L.hasOwnProperty(t)){C.pages[idx()].push({t,s:'m'});save();render()}};
+$('#delP').onclick=()=>{const i=idx();if(C.pages.length<2)return alert('Can\'t delete the last page');
+ if(C.pages[i].length&&!confirm(`Delete page ${i+1} and its ${C.pages[i].length} tile(s)?`))return;C.pages.splice(i,1);save();render();$('#pages').scrollTo({left:Math.max(0,i-1)*$('#pages').clientWidth})};
 $('#addP').onclick=()=>{C.pages.push([]);save();render();$('#pages').scrollTo({left:1e5})};
 $('#addB').onclick=()=>editBtn(C.dock.length);
 $('#done').onclick=()=>edit(false);
-$('#cfg').onclick=()=>{$('#ta').value=JSON.stringify(C,null,1);$('#dlg').showModal()};
-$('#dlg').onclose=()=>{if($('#dlg').returnValue!='ok')return;
- try{const n=JSON.parse($('#ta').value);if(!n.set||!Array.isArray(n.pages)||!Array.isArray(n.dock))throw 0;C=n;applyTheme();save();render()}catch{alert('Invalid config')}};
+const show=d=>d.showModal?d.showModal():d.setAttribute('open',''),hide=d=>d.close?d.close():d.removeAttribute('open');
+$('#cfg').onclick=()=>{$('#ta').value=JSON.stringify(C,null,1);show($('#dlg'))};
+$('#ccan').onclick=()=>hide($('#dlg'));
+$('#csave').onclick=()=>{
+ try{const n=JSON.parse($('#ta').value);if(!n.set||!Array.isArray(n.pages)||!Array.isArray(n.dock))throw 0;C=n;applyTheme();save();render();hide($('#dlg'))}catch{alert('Invalid config')}};
 
 // long-press to enter edit mode; drag a tile onto another on the same page to reorder (shortcut: no cross-page drag, use ⚙ JSON)
 let lp,drag,o0,lm;
 $('#pages').addEventListener('input',e=>{const k=e.target.dataset.f;if(k){C.set[k]=e.target.type=='checkbox'?e.target.checked:e.target.value;save()}});
-$('#pages').addEventListener('pointerdown',e=>{const t=e.target.closest('.tile');if(!t||e.target.closest('.rm,.sz,.bk'))return;
+$('#pages').addEventListener('pointerdown',e=>{lm=0;const t=e.target.closest('.tile');if(!t||e.target.closest('.rm,.sz,.bk'))return;
  if(!document.body.classList.contains('edit')){o0=[e.clientX,e.clientY];lp=setTimeout(()=>{edit(true);lm=1},600);return}
- drag={t,x:e.clientX,y:e.clientY};t.setPointerCapture(e.pointerId);t.classList.add('drag')});
+ if(drag)return;drag={t,x:e.clientX,y:e.clientY};t.setPointerCapture(e.pointerId);t.classList.add('drag')});
 $('#pages').addEventListener('pointermove',e=>{
  if(lp&&Math.hypot(e.clientX-o0[0],e.clientY-o0[1])>10)clearTimeout(lp);
  if(drag){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)drag.m=1;drag.t.style.transform=`translate(${e.clientX-drag.x}px,${e.clientY-drag.y}px)`}});
-['pointerup','pointercancel'].forEach(n=>$('#pages').addEventListener(n,e=>{clearTimeout(lp);if(lm&&!drag)setTimeout(()=>lm=0,100);if(!drag)return;
+$('#pages').addEventListener('pointercancel',()=>{clearTimeout(lp);if(drag){drag.t.style.transform='';drag.t.classList.remove('drag');drag=null}});
+['pointerup'].forEach(n=>$('#pages').addEventListener(n,e=>{clearTimeout(lp);if(lm&&!drag)setTimeout(()=>lm=0,100);if(!drag)return;
  const {t}=drag;if(drag.m){lm=1;setTimeout(()=>lm=0,100)}drag=null;t.style.transform='';t.classList.remove('drag');
  t.style.visibility='hidden';const o=document.elementFromPoint(e.clientX,e.clientY)?.closest('.tile');t.style.visibility='';
  if(o&&o!==t&&o.dataset.p==t.dataset.p){const a=C.pages[t.dataset.p],[m]=a.splice(+t.dataset.i,1);a.splice(+o.dataset.i,0,m);save();render()}}));
@@ -105,7 +119,8 @@ $('#pages').addEventListener('pointermove',e=>{
 const TN=[['bg','Background'],['tile','Tiles'],['text','Text'],['sub','Secondary text'],['accent','Accent']];
 function themeUI(){$('#pre').innerHTML=Object.keys(PRE).map(n=>`<button data-n=${n}>${n}</button>`).join('');
  $('#cols').innerHTML=TN.map(([k,l])=>`<label>${l}<input type=color data-c=${k} value=${C.theme[k]}></label>`).join('')}
-$('#thm').onclick=()=>{themeUI();$('#tdlg').showModal()};
+$('#tdone').onclick=()=>hide($('#tdlg'));
+$('#thm').onclick=()=>{themeUI();show($('#tdlg'))};
 $('#tdlg').addEventListener('click',e=>{const n=e.target.dataset.n;if(n){C.theme={...PRE[n]};applyTheme();save();themeUI()}});
 $('#tdlg').addEventListener('input',e=>{const k=e.target.dataset.c;if(k){C.theme[k]=e.target.value;applyTheme();save()}});
 
@@ -116,6 +131,6 @@ function tick(){const h=new Date().getHours(),{nightFrom:a,nightTo:b}=C.set;
  $('#app').style.transform=`translate(${rnd()}px,${rnd()}px)`}
 const wl=async()=>{try{await navigator.wakeLock?.request('screen')}catch{}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){wl();refresh()}});
-setInterval(()=>document.querySelectorAll('.b[data-t=clock]').forEach(el=>el.innerHTML=L.clock()),1e3);
+setInterval(()=>document.querySelectorAll('.b[data-t=clock]').forEach(el=>{const h=L.clock();if(el.innerHTML!==h)el.innerHTML=h}),1e3);
 setInterval(tick,6e4);setInterval(refresh,3e5);
 render();tick();wl();
