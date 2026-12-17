@@ -29,3 +29,13 @@ The iPad can't run a browser robot, so `pc-agent/` runs on your PC with your rea
 3. `node usage.js YOURTOPIC`: use the same ntfy topic you set on the dashboard. It checks every 15 min. Tapping the tile on the iPad asks for a fresh check.
 4. To start it automatically, use Task Scheduler → Create Basic Task → "When I log on" → Program `node`, arguments `usage.js YOURTOPIC`, start in the `pc-agent` folder.
 After each run, `pc-agent/debug/<site>.txt` and `.png` show what the page looked like. If a site shows ⚠, send me that text so I can tune the parser or URL. Test: `npm test`.
+
+## AI usage on the iPad only (free, no PC)
+Uses the free **Userscripts** Safari extension (App Store, open source) and the logins already in Safari.
+1. Install **Userscripts** from the App Store. Open it once and pick a folder for scripts.
+2. Settings → Apps → Safari → Extensions → Userscripts → On. Set claude.ai, chatgpt.com and gemini.google.com to **Allow**.
+3. In Safari open `https://alexunderscorem.github.io/standby-dash/dash-usage.user.js`. Tap the **aA**/puzzle icon → Userscripts → **Install**.
+4. In Safari, log in to claude.ai, chatgpt.com and gemini.google.com once.
+5. On the dashboard, flip the **usage** tile (edit mode) and tick **Check on this iPad**. Tap the tile: Safari visits each usage page (about 10–40 s), then returns to the dashboard.
+Best used with the dashboard open in a Safari tab. From the Home Screen app it hands off to Safari and finishes there.
+Optional auto-refresh: Shortcuts → Automation → Time of Day → Open URL `https://claude.ai/settings/usage#dashrun=YOURTOPIC` → Run Immediately.

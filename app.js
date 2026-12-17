@@ -52,7 +52,7 @@ const ERR={signin:'<p class=si>Tap to sign in to Google</p>',401:'<p class=si>Ta
 async function load(el){try{el.innerHTML=await L[el.dataset.t]()}catch(e){el.innerHTML=ERR[e.message]||'<p>⚠ '+esc(e.message)+'</p>'}}
 const refresh=()=>document.querySelectorAll('.b').forEach(load);
 
-const FLD={weather:[['city','City']],clock:[['h24','24-hour clock','check']],cal:[['gid','Google client ID']],mail:[['gid','Google client ID']],feed:[['ntfy','ntfy topic']],usage:[['ntfy','ntfy topic (same as PC agent)']]};
+const FLD={weather:[['city','City']],clock:[['h24','24-hour clock','check']],cal:[['gid','Google client ID']],mail:[['gid','Google client ID']],feed:[['ntfy','ntfy topic']],usage:[['ntfy','ntfy topic'],['uipad','Check on this iPad (Userscripts) instead of PC','check']]};
 const back=t=>(FLD[t]||[]).map(([k,l,ty])=>ty=='check'?`<label><input type=checkbox data-f=${k} ${C.set[k]?'checked':''}> ${l}</label>`:`<label>${l}<input data-f=${k} value="${esc(C.set[k]||'')}"></label>`).join('')
  +(t=='weather'?'<button class=loc>📍 Use my location</button>':'')+(t=='cal'||t=='mail'?'<button class=gsi>Sign in to Google</button>':'')+'<button class=ok>Done</button>';
 const idx=()=>Math.round($('#pages').scrollLeft/$('#pages').clientWidth)||0;
@@ -96,7 +96,8 @@ $('#app').addEventListener('click',e=>{
   else return tl.classList.add('flipped');
   save();render()}
  else if(tl.querySelector('.b[data-t=usage]')&&C.set.ntfy){const b=tl.querySelector('.b');const h=b.querySelector('h3');if(h)h.textContent='AI usage · checking…';
-  fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-run'),{method:'POST',body:'run'}).catch(()=>{});setTimeout(()=>load(b),9e4)}
+  if(C.set.uipad){const u='https://claude.ai/settings/usage#dashrun='+encodeURIComponent(C.set.ntfy);location.href=navigator.standalone?'x-safari-'+u:u}
+  else{fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-run'),{method:'POST',body:'run'}).catch(()=>{});setTimeout(()=>load(b),9e4)}}
  else if(tl.querySelector('.si'))signIn().then(refresh,e=>alert('Sign-in failed: '+e.message))});
 $('#addT').onclick=()=>{const t=prompt('Tile: '+Object.keys(L).join(', '));if(L.hasOwnProperty(t)){C.pages[idx()].push({t,s:'m'});save();render()}};
 $('#delP').onclick=()=>{const i=idx();if(C.pages.length<2)return alert('Can\'t delete the last page');
