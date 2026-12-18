@@ -142,7 +142,10 @@ $('#tdlg').addEventListener('input',e=>{const k=e.target.dataset.c;if(k){C.theme
 // AI usage: ask for a fresh check (PC agent via ntfy, or this iPad's Safari loop), then re-read results
 function runUsage(){if(!C.set.ntfy)return;localStorage.ul=Date.now(); // persisted: the iPad loop reloads this page
  document.querySelectorAll('.b[data-t=usage] h3').forEach(h=>h.firstChild.textContent='AI usage · checking… ');
- if(C.set.uipad){const u='https://claude.ai/settings/usage#dashrun='+encodeURIComponent(C.set.ntfy);location.href=navigator.standalone?'x-safari-'+u:u}
+ if(C.set.uipad){const u='https://claude.ai/settings/usage#dashrun='+encodeURIComponent(C.set.ntfy);
+  if(!navigator.standalone)return location.href=u;
+  // Safari extensions don't run inside Home Screen apps; x-safari- opens real Safari on iPadOS 17+ only
+  location.href='x-safari-'+u;setTimeout(()=>{if(!document.hidden)alert('Checking on the iPad needs Safari. Open the dashboard in a Safari tab:\n'+location.origin+location.pathname+'\nthen tap ↻ there.')},2500)}
  else{fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-run'),{method:'POST',body:'run'}).catch(()=>{});
   setTimeout(()=>document.querySelectorAll('.b[data-t=usage]').forEach(load),6e4)}}
 setInterval(()=>{if(!C.set.uauto||(C.set.uipad&&navigator.standalone)||document.hidden||document.body.classList.contains('edit')||!document.querySelector('.b[data-t=usage]'))return;
