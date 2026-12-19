@@ -27,7 +27,8 @@ The iPad can't run a browser robot, so `pc-agent/` runs on your PC with your rea
 1. Install Node.js 18+ from nodejs.org. Then in a terminal: `cd pc-agent` and `npm install`
 2. `node usage.js login`: Chrome opens. Log in to each tab, then close the window. Your session is saved in `pc-agent/profile/`, which is git-ignored, so keep it private.
 3. `node usage.js YOURTOPIC`: use the same ntfy topic you set on the dashboard. It checks every 15 min. Tapping the tile on the iPad asks for a fresh check.
-4. To start it automatically, use Task Scheduler → Create Basic Task → "When I log on" → Program `node`, arguments `usage.js YOURTOPIC`, start in the `pc-agent` folder.
+4. To start it automatically and **invisibly** (no Chrome window, no console), use Task Scheduler → Create Basic Task → "When I log on" → Program `wscript.exe`, arguments `"C:\path\to\pc-agent\start-hidden.vbs" YOURTOPIC`.
+Checks run headless, so nothing shows on your monitors. Add `--visible` after the topic only to troubleshoot. If Claude shows ⚠ "no usage found" only in hidden mode, its bot check is blocking headless Chrome. Tell me and we'll adjust.
 After each run, `pc-agent/debug/<site>.txt` and `.png` show what the page looked like. If a site shows ⚠, send me that text so I can tune the parser or URL. Test: `npm test`.
 
 ## AI usage on the iPad only (free, no PC)

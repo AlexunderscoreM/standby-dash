@@ -1,7 +1,8 @@
 // Reads your AI usage limits (5-hour + weekly) from Claude using your own
 // logged-in Chrome profile, and posts them to ntfy for the dashboard's "usage" tile.
 //   node usage.js login          -> opens Chrome, log in to each site once, then close the window
-//   node usage.js <ntfy-topic>   -> runs every 15 min, and whenever you tap the usage tile
+//   node usage.js <ntfy-topic>   -> runs hidden (no window) every 15 min, and whenever you tap the usage tile
+//   node usage.js <ntfy-topic> --visible   -> same, but shows Chrome (for troubleshooting)
 const {chromium}=require('playwright');const fs=require('fs');const path=require('path');
 const SITES={
  claude:'https://claude.ai/settings/usage',
@@ -27,12 +28,14 @@ async function run(ctx){const out={t:Date.now(),sites:{}};
   catch(e){out.sites[k]={err:e.message.split('\n')[0]}}finally{await p.close()}}
  return out}
 
-async function main(){const [arg]=process.argv.slice(2);
+async function main(){const [arg,flag]=process.argv.slice(2);const visible=flag=='--visible';
  if(!arg)return console.log('usage: node usage.js login | node usage.js <ntfy-topic>');
  fs.mkdirSync(DEBUG,{recursive:true});const login=arg=='login';
- // real Chrome + no automation flag, so Google/Cloudflare logins work; window parked off-screen when not logging in
- const ctx=await chromium.launchPersistentContext(PROFILE,{channel:'chrome',headless:false,viewport:null,
-  ignoreDefaultArgs:['--enable-automation'],args:login?[]:['--window-position=-32000,-32000']});
+ // real Chrome + your saved login. Login shows a window; checks run headless (no window at all) unless --visible.
+ const opts={channel:'chrome',ignoreDefaultArgs:['--enable-automation']},headless=!login&&!visible;
+ let ua;if(headless){ // headless Chrome says "HeadlessChrome" in its user agent, which bot checks block: borrow the normal one
+  const t=await chromium.launch({...opts,headless:true});const pg=await t.newPage();ua=(await pg.evaluate(()=>navigator.userAgent)).replace('HeadlessChrome','Chrome');await t.close()}
+ const ctx=await chromium.launchPersistentContext(PROFILE,{...opts,headless,userAgent:ua,viewport:headless?{width:1280,height:900}:null});
  if(login){for(const u of Object.values(SITES))await(await ctx.newPage()).goto(u).catch(()=>{});
   console.log('Log in on each tab, then close the Chrome window.');return new Promise(r=>ctx.on('close',r))}
  const T='https://ntfy.sh/'+encodeURIComponent(arg);let busy=false;
