@@ -142,8 +142,9 @@ $('#tdlg').addEventListener('input',e=>{const k=e.target.dataset.c;if(k){C.theme
 // AI usage: ask for a fresh check (PC agent via ntfy, or this iPad's Safari loop), then re-read results
 function runUsage(){if(!C.set.ntfy)return;localStorage.ul=Date.now(); // persisted: the iPad loop reloads this page
  document.querySelectorAll('.b[data-t=usage] h3').forEach(h=>h.firstChild.textContent='AI usage · checking… ');
- if(C.set.uipad){const u='https://claude.ai/settings/usage#dashrun='+encodeURIComponent(C.set.ntfy);
-  if(!navigator.standalone)return location.href=u;
+ if(C.set.uipad){const u='https://claude.ai/settings/usage#dashrun='+encodeURIComponent(C.set.ntfy),d=document.documentElement;
+  if(!navigator.standalone){if(d.dataset.dashus){d.dataset.dashtopic=C.set.ntfy;return dispatchEvent(new Event('dashrun'))}
+   return alert('The Dash AI usage script is not running in this Safari tab.\n\n1. Reinstall it from '+location.origin+location.pathname+'dash-usage.user.js (puzzle icon → Userscripts → Install, version 5).\n2. Settings → Apps → Safari → Extensions → Userscripts: allow on alexunderscorem.github.io, claude.ai and chatgpt.com.\n3. Reload this page and tap ↻ again.')}
   // Safari extensions don't run inside Home Screen apps; x-safari- opens real Safari on iPadOS 17+ only
   location.href='x-safari-'+u;setTimeout(()=>{if(!document.hidden)alert('Checking on the iPad needs Safari. Open the dashboard in a Safari tab:\n'+location.origin+location.pathname+'\nthen tap ↻ there.')},2500)}
  else{fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-run'),{method:'POST',body:'run'}).catch(()=>{});

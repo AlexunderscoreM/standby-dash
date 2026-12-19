@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         Dash AI usage
 // @description  Reads 5-hour and weekly usage from Claude and ChatGPT (Codex), then posts it to ntfy for the dashboard.
-// @version      4
+// @version      5
+// @match        https://alexunderscorem.github.io/standby-dash/*
 // @match        https://claude.ai/*
 // @match        https://chatgpt.com/*
 // @grant        GM.getValue
@@ -22,6 +23,11 @@ function parse(text){const L=text.split('\n').map(s=>s.trim()).filter(Boolean);
  return{h5:find(/\b5[\s-]?h(ou)?r?\b|session/i),week:find(/week/i)}}
 
 const save=S=>Promise.resolve(GM.setValue('dash',S?JSON.stringify(S):''));
+// on the dashboard: announce we're installed, and start a run when it asks (no reliance on the URL hash)
+if(location.host.endsWith('github.io')){const mark=()=>document.documentElement.dataset.dashus='5'; // <html> may not exist yet at document-start
+ document.documentElement?mark():document.addEventListener('readystatechange',mark,{once:true});
+ return addEventListener('dashrun',async()=>{const topic=document.documentElement.dataset.dashtopic;if(!topic)return;
+  await save({i:0,nav:0,topic,t:Date.now(),sites:{}});location.href=STEPS[0][1]})}
 let S;try{S=JSON.parse(await GM.getValue('dash','')||'null')}catch{}
 const h=new URLSearchParams(location.hash.slice(1));
 if(h.has('dashrun')){S={i:0,nav:0,topic:h.get('dashrun'),t:Date.now(),sites:{}};await save(S)}
