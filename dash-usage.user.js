@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Dash AI usage
 // @description  Reads 5-hour and weekly usage from Claude and ChatGPT (Codex), then posts it to ntfy for the dashboard.
-// @version      6
+// @version      7
 // @match        https://alexunderscorem.github.io/standby-dash/*
 // @match        https://claude.ai/*
 // @match        https://chatgpt.com/*
@@ -46,9 +46,17 @@ async function next(r){S.sites[STEPS[S.i][0]]=r;banner(r.err?'Dash: '+STEPS[S.i]
  if(GM.xmlHttpRequest)GM.xmlHttpRequest({method:'POST',url,data,onload:back,onerror:back});else fetch(url,{method:'POST',body:data}).finally(back)}
 try{
 const u=STEPS[S.i][1];
-if(!location.href.startsWith(u))return S.nav===S.i?next({err:'redirected away from usage page (logged out?)'}):go(u);
-for(let n=0;n<25;n++){await new Promise(r=>setTimeout(r,1000));
- const r=parse(document.body?.innerText||'');if(r.h5||r.week)return next(r)}
+// any page on the step's site is fine (sites redirect client-side); the loop below finds Usage from there
+if(/\/(login|auth|signin)/i.test(location.pathname))return next({err:'logged out: log in to '+location.host+' in Safari'});
+if(location.host!==new URL(u).host)return S.nav===S.i?next({err:'redirected away to '+location.host+' (logged out?)'}):go(u);
+// if the site lands somewhere else (e.g. ChatGPT home), tap a "Usage" button/tab, opening Settings first if needed
+const clickUsage=()=>{const el=[...document.querySelectorAll('a,button,[role=tab],[role=menuitem],[role=button],[role=link]')]
+ .find(e=>/^\s*usage(\s+limits?)?\s*$/i.test(e.innerText||e.textContent||''));if(el){el.click();return true}};
+let opened=false;
+for(let n=0;n<30;n++){await new Promise(r=>setTimeout(r,1000));
+ const r=parse(document.body?.innerText||'');if(r.h5||r.week)return next(r);
+ if(n>=3&&n%3==0){if(clickUsage())banner('Dash: opening Usage…');
+  else if(!opened&&location.host=='chatgpt.com'){opened=true;banner('Dash: opening ChatGPT settings…');location.hash='#settings'}}}
 next({err:'no usage found on '+u+' (logged out, or page changed)'});
 }catch(e){banner('Dash error: '+e.message)}
 })();
