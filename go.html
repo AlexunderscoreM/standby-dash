@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Opening…</title>
+<body style="background:#000;color:#fff;font:20px -apple-system,sans-serif;text-align:center;padding-top:40vh">Opening usage page in Safari…
+<script>
+// Hop page: a navigation that isn't directly from a tap stays in Safari instead of opening the Claude/ChatGPT app.
+const u=decodeURIComponent(location.hash.slice(1));
+if(/^https:\/\/(claude\.ai|chatgpt\.com)\//.test(u))setTimeout(()=>location.replace(u),400);else document.body.textContent='Bad link';
+</script>
