@@ -21,7 +21,9 @@ const signIn=()=>{const st=crypto.getRandomValues(new Uint32Array(2)).join('');l
   scope:'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.readonly'});return new Promise(()=>{})};
 {const h=new URLSearchParams(location.hash.slice(1));if(h.get('access_token')||h.get('error')){
  if(h.get('access_token')&&h.get('state')===localStorage.gs){tok={t:h.get('access_token'),e:Date.now()+h.get('expires_in')*1e3-6e4};localStorage.g=JSON.stringify(tok)}
- history.replaceState(null,'',location.pathname)}}
+ history.replaceState(null,'',location.pathname)}
+ // usage results handed back by the userscript
+ const us=h.get('usage');if(us){try{const v=JSON.parse(us);if(v&&v.t&&v.sites)localStorage.usage=JSON.stringify(v)}catch{}history.replaceState(null,'',location.pathname)}}
 
 const wx=c=>c==0?'☀️':c<4?'⛅':c<50?'🌫':c<70?'🌧':c<80?'❄️':c<95?'🌧':'⛈';
 const L={
@@ -46,8 +48,9 @@ const L={
 ,usage:async()=>{let note='';const t=!C.set.ntfy?'':await(await fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-usage')+'/json?poll=1&since=all')).text();
   const m=t.trim().split('\n').filter(Boolean).map(l=>JSON.parse(l)).filter(e=>e.event=='message').pop();
   const head=d=>`<h3>AI usage${d&&d.t?' · '+new Date(d.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''}<button class=ur>↻</button></h3>`;
-  if(!C.set.ntfy)note='<p>Long-press, tap this tile and set an ntfy topic to start.</p>';else if(!m)note='<p>No data yet. Tap ↻ to check.</p>';
-  const d=m?JSON.parse(m.message):{t:0,sites:{claude:{}}},pct=x=>Math.max(0,Math.min(100,+(x&&x.left)||0));
+  let d=m?JSON.parse(m.message):null;try{const l=JSON.parse(localStorage.usage||'null');if(l&&(!d||l.t>d.t))d=l}catch{}
+  if(!d)note=C.set.ntfy?'<p>No data yet. Tap ↻ to check.</p>':'<p>Long-press, tap this tile and set an ntfy topic to start.</p>';
+  d=d||{t:0,sites:{claude:{}}};const pct=x=>Math.max(0,Math.min(100,+(x&&x.left)||0));
   const ring=(r,x,cls)=>{const c=2*Math.PI*r;return `<circle r=${r} class="trk ${cls}"/>`+(x?`<circle r=${r} class="val ${cls}${pct(x)<20?' low':''}" stroke-dasharray="${c*pct(x)/100} ${c}"/>`:'')};
   const line=(n,x)=>`<p><small>${n}</small>${x?`${pct(x)}% left${x.reset?' · resets '+esc(x.reset):''}`:'n/a'}</p>`;
   return head(d)+note+'<div class=dials>'+Object.entries(d.sites).map(([k,s])=>`<div class="dial${uOpen==k?' open':''}" data-k="${esc(k)}">
@@ -145,7 +148,7 @@ function runUsage(){if(!C.set.ntfy)return;localStorage.ul=Date.now(); // persist
  document.querySelectorAll('.b[data-t=usage] h3').forEach(h=>h.firstChild.textContent='AI usage · checking… ');
  if(C.set.uipad){const u='https://claude.ai/settings/usage#dashrun='+encodeURIComponent(C.set.ntfy),d=document.documentElement;
   if(!navigator.standalone){if(d.dataset.dashus){d.dataset.dashtopic=C.set.ntfy;return dispatchEvent(new Event('dashrun'))}
-   return alert('The Dash AI usage script is not running in this Safari tab.\n\n1. Reinstall it from '+location.origin+location.pathname+'dash-usage.user.js (puzzle icon → Userscripts → Install, version 9).\n2. Settings → Apps → Safari → Extensions → Userscripts: allow on alexunderscorem.github.io and claude.ai.\n3. Reload this page and tap ↻ again.')}
+   return alert('The Dash AI usage script is not running in this Safari tab.\n\n1. Reinstall it from '+location.origin+location.pathname+'dash-usage.user.js (puzzle icon → Userscripts → Install, version 10).\n2. Settings → Apps → Safari → Extensions → Userscripts: allow on alexunderscorem.github.io and claude.ai.\n3. Reload this page and tap ↻ again.')}
   // Safari extensions don't run inside Home Screen apps; x-safari- opens real Safari on iPadOS 17+ only
   location.href='x-safari-'+u;setTimeout(()=>{if(!document.hidden)alert('Checking on the iPad needs Safari. Open the dashboard in a Safari tab:\n'+location.origin+location.pathname+'\nthen tap ↻ there.')},2500)}
  else{fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-run'),{method:'POST',body:'run'}).catch(()=>{});

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Dash AI usage
 // @description  Reads 5-hour and weekly usage from Claude, then posts it to ntfy for the dashboard.
-// @version      9
+// @version      10
 // @match        https://alexunderscorem.github.io/standby-dash/*
 // @match        https://claude.ai/*
 // @grant        GM.getValue
@@ -23,7 +23,7 @@ function parse(text){const L=text.split('\n').map(s=>s.trim()).filter(Boolean);
 
 const save=S=>Promise.resolve(GM.setValue('dash',S?JSON.stringify(S):''));
 // on the dashboard: announce we're installed, and start a run when it asks (no reliance on the URL hash)
-if(location.host.endsWith('github.io')){const mark=()=>document.documentElement.dataset.dashus='9'; // <html> may not exist yet at document-start
+if(location.host.endsWith('github.io')){const mark=()=>document.documentElement.dataset.dashus='10'; // <html> may not exist yet at document-start
  document.documentElement?mark():document.addEventListener('readystatechange',mark,{once:true});
  return addEventListener('dashrun',async()=>{const topic=document.documentElement.dataset.dashtopic;if(!topic)return;
   await save({i:0,nav:0,topic,t:Date.now(),sites:{}});location.href=DASH+'go.html#'+encodeURIComponent(STEPS[0][1])})}
@@ -41,9 +41,12 @@ const go=async u=>{S.nav=S.i;try{await save(S)}catch(e){banner('Dash: could not 
  location.href=u;setTimeout(()=>{banner('Dash: stuck here. Tap this bar to continue to '+new URL(u).host);const b=document.getElementById('dashb');b.style.pointerEvents='auto';b.onclick=()=>location.href=u},6000)};
 async function next(r){S.sites[STEPS[S.i][0]]=r;banner(r.err?'Dash: '+STEPS[S.i][0]+': '+r.err:'Dash: got '+STEPS[S.i][0]+', moving on…');S.i++;
  if(S.i<STEPS.length)return go(STEPS[S.i][1]);
- banner('Dash: sending results…');await save(null);const back=()=>location.href=DASH;
- const url='https://ntfy.sh/'+encodeURIComponent(S.topic+'-usage'),data=JSON.stringify({t:Date.now(),sites:S.sites});
- if(GM.xmlHttpRequest)GM.xmlHttpRequest({method:'POST',url,data,onload:back,onerror:back});else fetch(url,{method:'POST',body:data}).finally(back)}
+ await save(null);const data=JSON.stringify({t:Date.now(),sites:S.sites});
+ banner('Dash: '+Object.entries(S.sites).map(([k,s])=>k+': '+(s.err||((s.h5?s.h5.left+'% left (5h)':'')+(s.week?', '+s.week.left+'% (week)':'')))).join(' · ')+' — returning…');
+ // results ride back in the URL so the dashboard gets them even if ntfy can't be reached from this page
+ let done=false;const back=()=>{if(done)return;done=true;setTimeout(()=>location.href=DASH+'#usage='+encodeURIComponent(data),2000)};
+ setTimeout(back,4000);const url='https://ntfy.sh/'+encodeURIComponent(S.topic+'-usage');
+ try{if(GM.xmlHttpRequest)GM.xmlHttpRequest({method:'POST',url,data,onload:back,onerror:back});else fetch(url,{method:'POST',body:data}).finally(back)}catch{back()}}
 try{
 const u=STEPS[S.i][1];
 // any page on the step's site is fine (sites redirect client-side); the loop below finds Usage from there
