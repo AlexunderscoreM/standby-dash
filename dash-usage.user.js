@@ -1,18 +1,16 @@
 // ==UserScript==
 // @name         Dash AI usage
-// @description  Reads 5-hour and weekly usage from Claude, ChatGPT (Codex) and Gemini, then posts it to ntfy for the dashboard.
-// @version      2
+// @description  Reads 5-hour and weekly usage from Claude and ChatGPT (Codex), then posts it to ntfy for the dashboard.
+// @version      3
 // @match        https://claude.ai/*
 // @match        https://chatgpt.com/*
-// @match        https://gemini.google.com/*
 // @grant        GM.getValue
 // @grant        GM.setValue
 // @grant        GM.xmlHttpRequest
 // @run-at       document-start
 // ==/UserScript==
 (async()=>{
-const STEPS=[['claude','https://claude.ai/settings/usage'],['chatgpt','https://chatgpt.com/codex/settings/usage'],
- ['gemini','https://gemini.google.com/app']]; // shortcut: no known Gemini usage page; update this URL once found
+const STEPS=[['claude','https://claude.ai/settings/usage'],['chatgpt','https://chatgpt.com/codex/settings/usage']];
 const DASH='https://alexunderscorem.github.io/standby-dash/';
 // same parser as pc-agent/usage.js
 function parse(text){const L=text.split('\n').map(s=>s.trim()).filter(Boolean);

@@ -1,4 +1,4 @@
-// Reads your AI usage limits (5-hour + weekly) from ChatGPT/Codex, Claude and Gemini using your own
+// Reads your AI usage limits (5-hour + weekly) from ChatGPT/Codex and Claude using your own
 // logged-in Chrome profile, and posts them to ntfy for the dashboard's "usage" tile.
 //   node usage.js login          -> opens Chrome, log in to each site once, then close the window
 //   node usage.js <ntfy-topic>   -> runs every 15 min, and whenever you tap the usage tile
@@ -6,8 +6,6 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
 const SITES={
  chatgpt:'https://chatgpt.com/codex/settings/usage',
  claude:'https://claude.ai/settings/usage',
- // shortcut: no known Gemini usage page; after a run, read debug/gemini.txt and put the right URL here
- gemini:'https://gemini.google.com/app',
 };
 const PROFILE=path.join(__dirname,'profile'),DEBUG=path.join(__dirname,'debug');
 
