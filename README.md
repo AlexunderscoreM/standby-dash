@@ -37,5 +37,5 @@ Uses the free **Userscripts** Safari extension (App Store, open source) and the 
 3. In Safari open `https://alexunderscorem.github.io/standby-dash/dash-usage.user.js`. Tap the **aA**/puzzle icon → Userscripts → **Install**.
 4. In Safari, log in to claude.ai once.
 5. On the dashboard, flip the **usage** tile (edit mode) and tick **Check on this iPad**. Tap the tile: Safari visits each usage page (about 10–40 s), then returns to the dashboard.
-Best used with the dashboard open in a Safari tab. From the Home Screen app it hands off to Safari and finishes there.
+Checks are quiet (no page change) when Safari sends your Claude login with background requests; if not, the tile shows why and a **Visible check** button runs the page-by-page way. Best used with the dashboard open in a Safari tab. From the Home Screen app it hands off to Safari and finishes there.
 Optional auto-refresh: Shortcuts → Automation → Time of Day → Open URL `https://claude.ai/settings/usage#dashrun=YOURTOPIC` → Run Immediately.
