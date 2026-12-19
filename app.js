@@ -7,7 +7,8 @@ const DEF={set:{city:'New York',ntfy:'',gid:'',nightFrom:22,nightTo:6},
 const PRE={Dark:{bg:'#000000',tile:'#1c1c1e',text:'#ffffff',sub:'#8e8e93',accent:'#0a84ff'},Midnight:{bg:'#0b1020',tile:'#161d36',text:'#e8ecff',sub:'#8791b8',accent:'#7c9cff'},Forest:{bg:'#06100a',tile:'#10241a',text:'#e6f4ea',sub:'#7fa38c',accent:'#34c759'},Sunset:{bg:'#14080a',tile:'#2a1216',text:'#fff1e6',sub:'#c49a8a',accent:'#ff9f0a'},Light:{bg:'#f2f2f7',tile:'#ffffff',text:'#1c1c1e',sub:'#6e6e73',accent:'#007aff'}};
 let C;try{C=JSON.parse(localStorage.c)}catch{}C=C||JSON.parse(JSON.stringify(DEF));
 if(C.set.uauto==null)C.set.uauto=true;
-if(!C.set.uadded){C.set.uadded=1;if(!C.pages.some(p=>p.some(t=>t.t=='usage')))C.pages.push([{t:'usage',s:'l'}]);localStorage.c=JSON.stringify(C)}if(!C.set.urefresh)C.set.urefresh=2;let uOpen=null;
+if(!C.set.ushrunk){C.set.ushrunk=1;C.pages.forEach(p=>p.forEach(t=>{if(t.t=='usage')t.s='m'}));localStorage.c=JSON.stringify(C)}
+if(!C.set.uadded){C.set.uadded=1;if(!C.pages.some(p=>p.some(t=>t.t=='usage')))C.pages.push([{t:'usage',s:'m'}]);localStorage.c=JSON.stringify(C)}if(!C.set.urefresh)C.set.urefresh=2;let uOpen=null;
 const applyTheme=()=>{C.theme={...PRE.Dark,...C.theme};for(const k in C.theme)document.documentElement.style.setProperty('--'+k,C.theme[k])};applyTheme();
 const save=()=>localStorage.c=JSON.stringify(C);
 const J=async(u,o)=>{const r=await fetch(u,o);if(!r.ok)throw Error(r.status);return r.json()};
@@ -46,11 +47,11 @@ const L={
   const m=t.trim().split('\n').filter(Boolean).map(l=>JSON.parse(l)).filter(e=>e.event=='message').pop();
   const head=d=>`<h3>AI usage${d&&d.t?' · '+new Date(d.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''}<button class=ur>↻</button></h3>`;
   if(!C.set.ntfy)note='<p>Long-press, tap this tile and set an ntfy topic to start.</p>';else if(!m)note='<p>No data yet. Tap ↻ to check.</p>';
-  const d=m?JSON.parse(m.message):{t:0,sites:{claude:{},chatgpt:{}}},pct=x=>Math.max(0,Math.min(100,+(x&&x.left)||0));
+  const d=m?JSON.parse(m.message):{t:0,sites:{claude:{}}},pct=x=>Math.max(0,Math.min(100,+(x&&x.left)||0));
   const ring=(r,x,cls)=>{const c=2*Math.PI*r;return `<circle r=${r} class="trk ${cls}"/>`+(x?`<circle r=${r} class="val ${cls}${pct(x)<20?' low':''}" stroke-dasharray="${c*pct(x)/100} ${c}"/>`:'')};
   const line=(n,x)=>`<p><small>${n}</small>${x?`${pct(x)}% left${x.reset?' · resets '+esc(x.reset):''}`:'n/a'}</p>`;
   return head(d)+note+'<div class=dials>'+Object.entries(d.sites).map(([k,s])=>`<div class="dial${uOpen==k?' open':''}" data-k="${esc(k)}">
-   <svg viewBox="-50 -50 100 100">${ring(43,s.h5,'o')}${ring(30,s.week,'i')}<text dy=".35em">${s.err?'⚠':s.h5?pct(s.h5)+'%':'–'}</text></svg><b>${esc({chatgpt:'ChatGPT',claude:'Claude'}[k]||k)}</b>
+   <svg viewBox="-50 -50 100 100">${ring(43,s.h5,'o')}${ring(30,s.week,'i')}<text dy=".35em">${s.err?'⚠':s.h5?pct(s.h5)+'%':'–'}</text></svg><b>${esc({claude:'Claude'}[k]||k)}</b>
    <div class=det>${s.err?`<p>⚠ ${esc(s.err)}</p>`:line('5 hour',s.h5)+line('Week',s.week)}${d.t?`<p><small>Checked</small>${new Date(d.t).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})}</p>`:''}</div></div>`).join('')+'</div>'}
 };
 const ERR={signin:'<p class=si>Tap to sign in to Google</p>',401:'<p class=si>Tap to sign in to Google</p>',gid:'<p>Set Google client ID in ⚙ Config</p>',ntfy:'<p>Set ntfy topic in ⚙ Config</p>'};
@@ -144,7 +145,7 @@ function runUsage(){if(!C.set.ntfy)return;localStorage.ul=Date.now(); // persist
  document.querySelectorAll('.b[data-t=usage] h3').forEach(h=>h.firstChild.textContent='AI usage · checking… ');
  if(C.set.uipad){const u='https://claude.ai/settings/usage#dashrun='+encodeURIComponent(C.set.ntfy),d=document.documentElement;
   if(!navigator.standalone){if(d.dataset.dashus){d.dataset.dashtopic=C.set.ntfy;return dispatchEvent(new Event('dashrun'))}
-   return alert('The Dash AI usage script is not running in this Safari tab.\n\n1. Reinstall it from '+location.origin+location.pathname+'dash-usage.user.js (puzzle icon → Userscripts → Install, version 6).\n2. Settings → Apps → Safari → Extensions → Userscripts: allow on alexunderscorem.github.io, claude.ai and chatgpt.com.\n3. Reload this page and tap ↻ again.')}
+   return alert('The Dash AI usage script is not running in this Safari tab.\n\n1. Reinstall it from '+location.origin+location.pathname+'dash-usage.user.js (puzzle icon → Userscripts → Install, version 9).\n2. Settings → Apps → Safari → Extensions → Userscripts: allow on alexunderscorem.github.io and claude.ai.\n3. Reload this page and tap ↻ again.')}
   // Safari extensions don't run inside Home Screen apps; x-safari- opens real Safari on iPadOS 17+ only
   location.href='x-safari-'+u;setTimeout(()=>{if(!document.hidden)alert('Checking on the iPad needs Safari. Open the dashboard in a Safari tab:\n'+location.origin+location.pathname+'\nthen tap ↻ there.')},2500)}
  else{fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-run'),{method:'POST',body:'run'}).catch(()=>{});

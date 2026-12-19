@@ -2,17 +2,16 @@
 <style>body{background:#000;color:#fff;font:20px -apple-system,sans-serif;padding:8vh 24px;line-height:1.5}a{color:#0a84ff;display:block;font-size:24px;margin:14px 0}</style>
 <body><p id=msg>Opening usage page in Safari…</p>
 <div id=help hidden>
-<p><b>Did the Claude or ChatGPT app open instead?</b> Make Safari keep these sites (one time each):</p>
-<p>1. <b>Press and hold</b> a link below.<br>2. Choose <b>Open</b> or <b>Open in New Tab</b>, <u>not</u> "Open in Claude/ChatGPT".<br>3. Come back to the dashboard and tap ↻ again.</p>
+<p><b>Did the Claude app open instead?</b> Make Safari keep these sites (one time each):</p>
+<p>1. <b>Press and hold</b> a link below.<br>2. Choose <b>Open</b> or <b>Open in New Tab</b>, <u>not</u> "Open in Claude".<br>3. Come back to the dashboard and tap ↻ again.</p>
 <a href="https://claude.ai/settings/usage">claude.ai/settings/usage</a>
-<a href="https://chatgpt.com/codex/settings/usage">chatgpt.com/codex/settings/usage</a>
 <p><a href="./" style="font-size:20px">← Back to dashboard</a></p></div>
 <script>
 // Hop page: a navigation that isn't directly from a tap may stay in Safari. If an app grabs it anyway,
 // show long-press links when the user comes back (iOS remembers "Open" per site).
 const u=decodeURIComponent(location.hash.slice(1)),help=()=>{msg.hidden=true;document.getElementById('help').hidden=false};
 const tried=(sessionStorage.goTried||'').split('|');
-if((tried[0]==u&&Date.now()-tried[1]<12e4)||!/^https:\/\/(claude\.ai|chatgpt\.com)\//.test(u))help();
+if((tried[0]==u&&Date.now()-tried[1]<12e4)||!/^https:\/\/(claude\.ai)\//.test(u))help();
 else{sessionStorage.goTried=u+'|'+Date.now();setTimeout(()=>location.replace(u),400);
  addEventListener('pageshow',e=>{if(e.persisted)help()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)help()})}
 </script>

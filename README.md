@@ -23,7 +23,7 @@ Edit mode: tap a tile or dock button to flip it and edit its settings (city, ntf
 Hot-key `k`: `url` (e.g. `maps://`), `shortcut` (Shortcut name), `hook` (POSTs to a webhook).
 
 ## AI usage tile (runs on your Windows PC)
-The iPad can't run a browser robot, so `pc-agent/` runs on your PC with your real Chrome. It reads the 5-hour and weekly limits from ChatGPT (Codex usage page) and Claude, then posts them to ntfy for the **usage** tile.
+The iPad can't run a browser robot, so `pc-agent/` runs on your PC with your real Chrome. It reads the 5-hour and weekly limits from Claude, then posts them to ntfy for the **usage** tile.
 1. Install Node.js 18+ from nodejs.org. Then in a terminal: `cd pc-agent` and `npm install`
 2. `node usage.js login`: Chrome opens. Log in to each tab, then close the window. Your session is saved in `pc-agent/profile/`, which is git-ignored, so keep it private.
 3. `node usage.js YOURTOPIC`: use the same ntfy topic you set on the dashboard. It checks every 15 min. Tapping the tile on the iPad asks for a fresh check.
@@ -33,9 +33,9 @@ After each run, `pc-agent/debug/<site>.txt` and `.png` show what the page looked
 ## AI usage on the iPad only (free, no PC)
 Uses the free **Userscripts** Safari extension (App Store, open source) and the logins already in Safari.
 1. Install **Userscripts** from the App Store. Open it once and pick a folder for scripts.
-2. Settings → Apps → Safari → Extensions → Userscripts → On. Set claude.ai and chatgpt.com to **Allow**.
+2. Settings → Apps → Safari → Extensions → Userscripts → On. Set claude.ai to **Allow**.
 3. In Safari open `https://alexunderscorem.github.io/standby-dash/dash-usage.user.js`. Tap the **aA**/puzzle icon → Userscripts → **Install**.
-4. In Safari, log in to claude.ai and chatgpt.com once.
+4. In Safari, log in to claude.ai once.
 5. On the dashboard, flip the **usage** tile (edit mode) and tick **Check on this iPad**. Tap the tile: Safari visits each usage page (about 10–40 s), then returns to the dashboard.
 Best used with the dashboard open in a Safari tab. From the Home Screen app it hands off to Safari and finishes there.
 Optional auto-refresh: Shortcuts → Automation → Time of Day → Open URL `https://claude.ai/settings/usage#dashrun=YOURTOPIC` → Run Immediately.

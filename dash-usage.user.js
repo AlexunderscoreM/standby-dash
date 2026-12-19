@@ -1,17 +1,16 @@
 // ==UserScript==
 // @name         Dash AI usage
-// @description  Reads 5-hour and weekly usage from Claude and ChatGPT (Codex), then posts it to ntfy for the dashboard.
-// @version      8
+// @description  Reads 5-hour and weekly usage from Claude, then posts it to ntfy for the dashboard.
+// @version      9
 // @match        https://alexunderscorem.github.io/standby-dash/*
 // @match        https://claude.ai/*
-// @match        https://chatgpt.com/*
 // @grant        GM.getValue
 // @grant        GM.setValue
 // @grant        GM.xmlHttpRequest
 // @run-at       document-start
 // ==/UserScript==
 (async()=>{
-const STEPS=[['claude','https://claude.ai/settings/usage'],['chatgpt','https://chatgpt.com/codex/settings/usage']];
+const STEPS=[['claude','https://claude.ai/settings/usage']];
 const DASH='https://alexunderscorem.github.io/standby-dash/';
 // same parser as pc-agent/usage.js
 function parse(text){const L=text.split('\n').map(s=>s.trim()).filter(Boolean);
@@ -24,7 +23,7 @@ function parse(text){const L=text.split('\n').map(s=>s.trim()).filter(Boolean);
 
 const save=S=>Promise.resolve(GM.setValue('dash',S?JSON.stringify(S):''));
 // on the dashboard: announce we're installed, and start a run when it asks (no reliance on the URL hash)
-if(location.host.endsWith('github.io')){const mark=()=>document.documentElement.dataset.dashus='6'; // <html> may not exist yet at document-start
+if(location.host.endsWith('github.io')){const mark=()=>document.documentElement.dataset.dashus='9'; // <html> may not exist yet at document-start
  document.documentElement?mark():document.addEventListener('readystatechange',mark,{once:true});
  return addEventListener('dashrun',async()=>{const topic=document.documentElement.dataset.dashtopic;if(!topic)return;
   await save({i:0,nav:0,topic,t:Date.now(),sites:{}});location.href=DASH+'go.html#'+encodeURIComponent(STEPS[0][1])})}
@@ -50,14 +49,12 @@ const u=STEPS[S.i][1];
 // any page on the step's site is fine (sites redirect client-side); the loop below finds Usage from there
 if(/\/(login|auth|signin)/i.test(location.pathname))return next({err:'logged out: log in to '+location.host+' in Safari'});
 if(location.host!==new URL(u).host)return S.nav===S.i?next({err:'redirected away to '+location.host+' (logged out?)'}):go(u);
-// if the site lands somewhere else (e.g. ChatGPT home), tap a "Usage" button/tab, opening Settings first if needed
+// if the site lands somewhere else, tap a "Usage" button/tab
 const clickUsage=()=>{const el=[...document.querySelectorAll('a,button,[role=tab],[role=menuitem],[role=button],[role=link]')]
  .find(e=>/^\s*usage(\s+limits?)?\s*$/i.test(e.innerText||e.textContent||''));if(el){el.click();return true}};
-let opened=false;
 for(let n=0;n<30;n++){await new Promise(r=>setTimeout(r,1000));
  const r=parse(document.body?.innerText||'');if(r.h5||r.week)return next(r);
- if(n>=3&&n%3==0){if(clickUsage())banner('Dash: opening Usage…');
-  else if(!opened&&location.host=='chatgpt.com'){opened=true;banner('Dash: opening ChatGPT settings…');location.hash='#settings'}}}
+ if(n>=3&&n%3==0){if(clickUsage())banner('Dash: opening Usage…');}}
 next({err:'no usage found on '+u+' (logged out, or page changed)'});
 }catch(e){banner('Dash error: '+e.message)}
 })();
