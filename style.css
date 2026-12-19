@@ -60,3 +60,5 @@ dialog:not([open]){display:none}dialog[open]{position:fixed;top:5%;left:0;right:
 .dial .det{display:none;text-align:left;font-size:15px}.dial.open .det{display:block}
 .dial.open{max-width:none;display:flex;gap:12px;align-items:center;text-align:left}.dial.open svg{width:110px;flex:none}
 .dial .det p{white-space:normal}
+.tile h3 .uv{font-size:14px;text-transform:none;letter-spacing:0}
+.dial.open svg{width:80px}

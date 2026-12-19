@@ -47,10 +47,9 @@ const L={
   return '<h3>Feed</h3>'+(ev.map(e=>`<p><small>${new Date(e.time*1e3).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small>${esc((e.title?e.title+': ':'')+e.message)}</p>`).join('')||'<p>Nothing new</p>')}
 ,usage:async()=>{let note='';const t=!C.set.ntfy?'':await(await fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-usage')+'/json?poll=1&since=all')).text();
   const m=t.trim().split('\n').filter(Boolean).map(l=>JSON.parse(l)).filter(e=>e.event=='message').pop();
-  const head=d=>`<h3>AI usage${d&&d.t?' · '+new Date(d.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''}<button class=ur>↻</button></h3>`;
+  const head=d=>`<h3>AI usage${d&&d.t?' · '+new Date(d.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''}<button class=ur>↻</button>${d&&Object.values(d.sites).some(s=>s.bg)?'<button class="ur uv">Visible check</button>':''}</h3>`;
   let d=m?JSON.parse(m.message):null;try{const l=JSON.parse(localStorage.usage||'null');if(l&&(!d||l.t>d.t))d=l}catch{}
   if(!d)note=C.set.ntfy||C.set.uipad?'<p>No data yet. Tap ↻ to check.</p>':'<p>Long-press, tap this tile and set an ntfy topic to start.</p>';
-  else if(Object.values(d.sites).some(s=>s.bg))note='<button class=uv>Visible check</button>';
   d=d||{t:0,sites:{claude:{}}};const pct=x=>Math.max(0,Math.min(100,+(x&&x.left)||0));
   const ring=(r,x,cls)=>{const c=2*Math.PI*r;return `<circle r=${r} class="trk ${cls}"/>`+(x?`<circle r=${r} class="val ${cls}${pct(x)<20?' low':''}" stroke-dasharray="${c*pct(x)/100} ${c}"/>`:'')};
   const line=(n,x)=>`<p><small>${n}</small>${x?`${pct(x)}% left${x.reset?' · resets '+esc(x.reset):''}`:'n/a'}</p>`;
@@ -105,8 +104,8 @@ $('#app').addEventListener('click',e=>{
   else if(x.closest('.bk'))return;
   else return tl.classList.add('flipped');
   save();render()}
- else if(e.target.closest('.ur'))runUsage();
  else if(e.target.closest('.uv'))runUsage(true);
+ else if(e.target.closest('.ur'))runUsage();
  else if(e.target.closest('.dial')){const k=e.target.closest('.dial').dataset.k;uOpen=uOpen==k?null:k;
   document.querySelectorAll('.dial').forEach(d=>d.classList.toggle('open',d.dataset.k==uOpen))}
  else if(tl.querySelector('.si'))signIn().then(refresh,e=>alert('Sign-in failed: '+e.message))});
