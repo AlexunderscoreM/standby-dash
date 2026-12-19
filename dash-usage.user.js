@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Dash AI usage
 // @description  Reads 5-hour and weekly usage from Claude and ChatGPT (Codex), then posts it to ntfy for the dashboard.
-// @version      7
+// @version      8
 // @match        https://alexunderscorem.github.io/standby-dash/*
 // @match        https://claude.ai/*
 // @match        https://chatgpt.com/*
@@ -33,12 +33,13 @@ const h=new URLSearchParams(location.hash.slice(1));
 if(h.has('dashrun')){S={i:0,nav:0,topic:h.get('dashrun'),t:Date.now(),sites:{}};await save(S)}
 if(!S||Date.now()-S.t>5*60e3)return; // no run in progress (or an abandoned one)
 const banner=t=>{const f=()=>{let b=document.getElementById('dashb');if(!b){b=document.createElement('div');b.id='dashb';
-  b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:2147483647;padding:14px;font:18px -apple-system,sans-serif;background:#0a84ff;color:#fff;text-align:center';
+  // small see-through pill at the bottom; taps pass through to the page (except the tap-to-continue case)
+  b.style.cssText='position:fixed;bottom:110px;left:50%;transform:translateX(-50%);max-width:80%;z-index:2147483647;padding:6px 12px;border-radius:14px;font:13px -apple-system,sans-serif;background:#0a84ffb3;color:#fff;text-align:center;pointer-events:none';
   document.documentElement.appendChild(b)}b.textContent=t};document.documentElement?f():addEventListener('DOMContentLoaded',f)};
 banner(`Dash: reading usage ${S.i+1}/${STEPS.length} (${STEPS[S.i][0]})…`);
 // navigate on; if the page is still here after 6 s, say so and let a tap continue
 const go=async u=>{S.nav=S.i;try{await save(S)}catch(e){banner('Dash: could not save progress: '+e.message);return}
- location.href=u;setTimeout(()=>{banner('Dash: stuck here. Tap this bar to continue to '+new URL(u).host);document.getElementById('dashb').onclick=()=>location.href=u},6000)};
+ location.href=u;setTimeout(()=>{banner('Dash: stuck here. Tap this bar to continue to '+new URL(u).host);const b=document.getElementById('dashb');b.style.pointerEvents='auto';b.onclick=()=>location.href=u},6000)};
 async function next(r){S.sites[STEPS[S.i][0]]=r;banner(r.err?'Dash: '+STEPS[S.i][0]+': '+r.err:'Dash: got '+STEPS[S.i][0]+', moving on…');S.i++;
  if(S.i<STEPS.length)return go(STEPS[S.i][1]);
  banner('Dash: sending results…');await save(null);const back=()=>location.href=DASH;
