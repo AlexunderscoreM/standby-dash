@@ -68,12 +68,31 @@ h3 span{overflow:hidden;text-overflow:ellipsis}h3 em{font-style:normal;margin-le
 .s .st{display:none}
 h3 button{margin:-14px 0;padding:0 .2em;background:none;color:var(--text);font-weight:600;min-width:44px}
 
+/* Stats: pace, outside, commits, numbers from Shortcuts */
+.s .x{display:none}
+.mid{font-size:2.5em;font-weight:700;letter-spacing:-.035em;line-height:1.1;margin-top:.1em}.warn{color:var(--bad)}
+.q{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:min-content;align-content:space-evenly;gap:.5em var(--gap)}
+.q small{display:block;font-size:.87em;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q b{display:block;font-size:2.1em;font-weight:700;letter-spacing:-.035em;line-height:1.1;white-space:nowrap}.q u{text-decoration:none;font-size:.6em;font-weight:400;letter-spacing:0;color:var(--sub);margin-left:.1em}
+.s .q>div:nth-child(n+3){display:none}.s .q{grid-template-columns:1fr}.m .q>div:nth-child(n+5){display:none}
+.plot{position:relative;flex:1;min-height:0;margin:.6em 6px 0 0}.plot svg{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible}
+.plot path{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}.plot .ax{stroke:var(--line);stroke-width:1}
+.plot i{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--accent)}
+.cap{display:flex;justify-content:space-between;font-size:.8em;color:var(--sub);padding-top:.3em}
+.s .plot,.s .cap{display:none}
+.duo>div:first-child:not(.big){flex:none}
+.bars{flex:1;display:flex;gap:.5em;min-width:0;padding-top:.4em}
+.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;min-width:0}
+.bars div>i{display:block;background:var(--sub);border-radius:3px 3px 0 0;min-height:2px;flex:none}.bars .on i{background:var(--accent)}
+.bars small{font-size:.8em;line-height:1.3;color:var(--sub);flex:none}
+.s .bars{display:none}
+
 /* Full-screen tile */
 #zoom{position:absolute;top:0;right:0;bottom:0;left:0;z-index:15;display:flex;flex-direction:column;background:var(--bg);padding-top:max(env(safe-area-inset-top),var(--gut));padding-bottom:max(env(safe-area-inset-bottom),var(--gut));animation:rise .22s ease-out}
 #zoom[hidden]{display:none}
 #zoom .tile{flex:1;min-height:0;font-size:1.45em}#zoom .T-clock{font-size:1em}#zoom .clk{align-items:center;padding:0}
 #zoom>button{align-self:flex-start;background:none;padding:0;color:var(--sub)}
-#zoom .use{flex-direction:row;gap:2em}#zoom .st{flex:1;width:auto}#zoom .big{font-size:9em}
+#zoom .use{flex-direction:row;gap:2em}#zoom .st{flex:1;width:auto}#zoom .big{font-size:9em}#zoom .mid{font-size:4em}#zoom .q b{font-size:3.4em}
 
 /* Page marks and dock */
 #dots{display:flex;justify-content:center;gap:6px;padding:12px 0}
@@ -126,7 +145,7 @@ menu{display:flex;gap:8px;justify-content:flex-end;margin:16px 0 0;padding:0}
 @media(max-width:600px){section{grid-template-columns:repeat(2,minmax(0,1fr))}.tile.w{grid-row:span 2}.big{font-size:4.2em}.use{gap:1em}.st{gap:1em}
  .w h3.cols,#zoom h3.cols{display:flex;gap:.6em}.w h3.cols em,#zoom h3.cols em{margin-left:auto}
  .duo .rows{--k:4.8em}
- #zoom .tile{font-size:1.2em}#zoom .use{flex-direction:column}#zoom .b .use>*{margin-bottom:0}#zoom .st{flex:none;width:100%}#zoom .dial{width:11em;height:11em}#zoom .big{font-size:6em}}
-@media(max-height:450px){:root{--gut:14px;--rh:3.7}#zoom .big{font-size:4.6em}.tile.w{grid-column:span 2;grid-row:span 4}.tile{padding-bottom:10px}.big{font-size:3.4em}.dial{width:4.7em;height:4.7em}.l .dial{width:8em;height:8em}
+ #zoom .tile{font-size:1.2em}#zoom .use{flex-direction:column}#zoom .b .use>*{margin-bottom:0}#zoom .st{flex:none;width:100%}#zoom .dial{width:11em;height:11em}#zoom .big{font-size:6em}#zoom .mid,#zoom .q b{font-size:2.5em}.q b{font-size:1.45em}.q small{font-size:.8em;line-height:1.2}.q{gap:.2em var(--gap)}.mid{font-size:1.9em}.b p.x{margin:0}}
+@media(max-height:450px){:root{--gut:14px;--rh:3.7}#zoom .big{font-size:4.6em}#zoom .mid,#zoom .q b{font-size:2em}.q b{font-size:1.35em;line-height:1}.q{gap:0 var(--gap)}.mid{font-size:1.6em}section .q small:last-child,section .plot,section .cap{display:none}.tile.w{grid-column:span 2;grid-row:span 4}.tile{padding-bottom:10px}.big{font-size:3.4em}.dial{width:4.7em;height:4.7em}.l .dial{width:8em;height:8em}
  .w h3.cols{display:flex;gap:.6em}.w h3.cols em{margin-left:auto}#dots{padding:7px 0}#dock button{min-height:44px;padding:6px 0}.r{padding:.1em 0}.st b{font-size:1.35em}h3{line-height:1.15}.f:not(.bk){padding-top:5px}.use{gap:1em}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}.in,.dial .val{transition:none!important}}

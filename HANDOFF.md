@@ -28,6 +28,11 @@ An iPad "StandBy"-style dashboard built as a **static PWA**: vanilla JS, no buil
   - `cal`, `mail`: Google OAuth **implicit redirect flow** (not a GIS popup, which breaks in Home Screen apps). The token lasts about 1 h, after which the tile shows "Tap to sign in".
   - `feed`: last 24 h of messages from the ntfy topic `C.set.ntfy`.
   - `usage`: Claude dial.
+  - `pace`: whether the 5-hour limit lasts until it refills. `usage()` stores every result in `localStorage.uh` (one day, `[time, % left]`); `pace()` takes the burn rate over the last 90 minutes since the last refill; `resetAt()` turns the scraped reset text into a time. Data older than an hour shows "Check again".
+  - `today` ("Outside"): feels-like, rain or snow chance, next sunrise/sunset, US air quality (Open-Meteo, no key).
+  - `code`: commits in the last 7 days from GitHub's public API (no key, 60 requests an hour per network). `C.set.repo`, or worked out from the github.io address. Counts every author, including AI commits.
+  - `stats` ("My stats"): numbers sent to the ntfy topic `<topic>-stats` as "name number unit", such as `iPhone battery 82%`. The last value of each name is kept in `localStorage.stats`, because ntfy forgets messages after about 12 hours.
+  - These four form the Stats page, added once to existing layouts (`C.set.v3`).
 - **Tap a tile** (outside edit mode) to see it full screen (`zoom()`, `#zoom`).
 - **Dock:** hot-key buttons (`url` / `shortcut` → `shortcuts://run-shortcut?name=` / `hook` → POST). Editing is a small sheet. Labels show without the emoji; the emoji only shows when a button has no label.
 - **Theme dialog:** 6 presets (Swiss is the default) plus color pickers. **Config dialog:** raw JSON for backup/restore.

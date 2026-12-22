@@ -1,8 +1,8 @@
 'use strict';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const DEF={set:{city:'New York',ntfy:'',gid:'',nightFrom:22,nightTo:6,uadded:1,ushrunk:1,v2:1},
- pages:[[{t:'clock',s:'w'},{t:'weather',s:'s'},{t:'cal',s:'s'},{t:'usage',s:'m'}],[{t:'mail',s:'m'},{t:'feed',s:'m'}]],
+const DEF={set:{city:'New York',ntfy:'',gid:'',nightFrom:22,nightTo:6,uadded:1,ushrunk:1,v2:1,v3:1},
+ pages:[[{t:'clock',s:'w'},{t:'weather',s:'s'},{t:'cal',s:'s'},{t:'usage',s:'m'}],[{t:'mail',s:'m'},{t:'feed',s:'m'}],[{t:'pace',s:'m'},{t:'today',s:'m'},{t:'code',s:'m'},{t:'stats',s:'m'}]],
  dock:[{i:'💡',l:'Lights',k:'shortcut',v:'Lights'},{i:'🎵',l:'Music',k:'url',v:'music://'},{i:'🏠',l:'Hook',k:'hook',v:'https://example.com/hook'}]};
 const PRE={Swiss:{bg:'#000000',tile:'#161616',text:'#ffffff',sub:'#949494',accent:'#f5c400'},Dark:{bg:'#000000',tile:'#1c1c1e',text:'#ffffff',sub:'#8e8e93',accent:'#0a84ff'},Midnight:{bg:'#0b1020',tile:'#161d36',text:'#e8ecff',sub:'#8791b8',accent:'#7c9cff'},Forest:{bg:'#06100a',tile:'#10241a',text:'#e6f4ea',sub:'#7fa38c',accent:'#34c759'},Sunset:{bg:'#14080a',tile:'#2a1216',text:'#fff1e6',sub:'#c49a8a',accent:'#ff9f0a'},Light:{bg:'#f2f2f7',tile:'#ffffff',text:'#1c1c1e',sub:'#6e6e73',accent:'#007aff'}};
 let C;try{C=JSON.parse(localStorage.c)}catch{}C=C||JSON.parse(JSON.stringify(DEF));
@@ -14,6 +14,7 @@ if(!C.set.v2){C.set.v2=1;const P=C.pages;
  if(P[0]&&P[0].map(t=>t.t+t.s).join()=='clockl,weatherm,calm'){const k=P.findIndex(p=>p.length==1&&p[0].t=='usage');if(k>0){P.splice(k,1);P[0]=JSON.parse(JSON.stringify(DEF.pages[0]))}}
  P.forEach(p=>p.forEach(t=>{if(t.t=='clock'&&t.s=='l')t.s='w'}));
  if(C.theme&&Object.keys(PRE.Dark).every(k=>C.theme[k]==PRE.Dark[k]))delete C.theme;localStorage.c=JSON.stringify(C)}
+if(!C.set.v3){C.set.v3=1;C.pages.push(JSON.parse(JSON.stringify(DEF.pages[2])));localStorage.c=JSON.stringify(C)}
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,p)=>{const y=rgb(b);return `rgb(${rgb(a).map((v,i)=>Math.round(v+(y[i]-v)*p))})`};
 const applyTheme=()=>{const t=C.theme={...PRE.Swiss,...C.theme},[r,g,b]=rgb(t.accent),
  v={...t,line:mix(t.bg,t.text,.17),ctl:mix(t.tile,t.text,.1),on:r*.3+g*.59+b*.11>140?'#000':'#fff'};for(const k in v)document.documentElement.style.setProperty('--'+k,v[k])};applyTheme();
@@ -40,11 +41,63 @@ const head=(l,x='',btn='')=>`<h3><span>${l}</span><em class=x>${x}</em>${btn}</h
 const rel=at=>{const m=Math.round((at-Date.now())/6e4);return m<=0?'now':m<60?`in ${m} min`:m<720?`in ${Math.round(m/60)} hr`:''};
 // rows: [label, text, start time for a live countdown]; the first one is the hero
 const rows=a=>`<div class=rows>${a.map(([b,t,at],i)=>`<div class="r${i?'':' n'}"><b>${esc(b)}</b><span>${esc(t)}</span>${at?`<i data-at=${at}>${rel(at)}</i>`:''}</div>`).join('')}</div>`;
+const geo=async()=>{const s=C.set;if(s.geo?.q!==s.city){const r=(await J('https://geocoding-api.open-meteo.com/v1/search?count=1&name='+encodeURIComponent(s.city))).results?.[0];if(!r)throw Error('city not found');s.geo={q:s.city,lat:r.latitude,lon:r.longitude};save()}return s};
+// Claude usage: newest result wins; every result also feeds the pace history (localStorage.uh, [time, 5-hour % left])
+const hist=()=>{try{return JSON.parse(localStorage.uh)||[]}catch{return[]}};
+async function usage(){let ev=[];
+ if(C.set.ntfy){const t=await(await fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-usage')+'/json?poll=1&since=all')).text();
+  ev=t.trim().split('\n').filter(Boolean).map(l=>JSON.parse(l)).filter(e=>e.event=='message').map(e=>{try{return JSON.parse(e.message)}catch{}}).filter(d=>d&&d.t&&d.sites)}
+ try{const l=JSON.parse(localStorage.usage||'null');if(l)ev.push(l)}catch{}
+ ev.sort((a,b)=>a.t-b.t);const h=new Map(hist());ev.forEach(d=>{const x=d.sites.claude&&d.sites.claude.h5;if(x&&x.left!=null)h.set(d.t,+x.left)});
+ // keep a day, dropping repeats less than 5 minutes apart
+ const out=[];[...h].sort((a,b)=>a[0]-b[0]).forEach(p=>{const q=out[out.length-1];if(p[0]>Date.now()-864e5&&(!q||p[1]!=q[1]||p[0]-q[0]>3e5))out.push(p)});
+ localStorage.uh=JSON.stringify(out);return ev.pop()||null}
+// "3 hr 20 min", "3:44 PM", "Thu 9:00 AM", "Dec 21" (as read at time t) -> timestamp, or 0 if unclear
+function resetAt(x,t){x=String(x||'');const n=re=>+(x.match(re)||[])[1]||0,d=n(/(\d+)\s*d/i),h=n(/(\d+)\s*h/i),m=n(/(\d+)\s*m(?:in|\b)/i);
+ if(d||h||m)return t+(d*1440+h*60+m)*6e4;
+ const c=x.match(/(\d+)(?::(\d+))?\s*([ap])m/i),w=['sun','mon','tue','wed','thu','fri','sat'].findIndex(k=>new RegExp('\\b'+k,'i').test(x)),o=new Date(t);
+ if(c)o.setHours(c[1]%12+(/p/i.test(c[3])?12:0),+c[2]||0,0,0);else if(w>=0)o.setHours(0,0,0,0);
+ if(w>=0){o.setDate(o.getDate()+(w-o.getDay()+7)%7);if(+o<=t)o.setDate(o.getDate()+7);return +o}
+ if(c){if(+o<=t)o.setDate(o.getDate()+1);return +o}
+ const md=/(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d/i.test(x)&&Date.parse(x+' '+o.getFullYear());return md?(md<t-864e5?Date.parse(x+' '+(o.getFullYear()+1)):md):0}
+// burn rate since the last refill, over at most the past 90 minutes; null until two checks are 10+ minutes apart
+function pace(h){let i=h.length-1;if(i<1)return null;const e=h[i];while(i&&h[i-1][1]>=h[i][1]&&e[0]-h[i-1][0]<=54e5)i--;
+ const hrs=(e[0]-h[i][0])/36e5;return hrs<1/6?null:(h[i][1]-e[1])/hrs}
+const dur=ms=>{const m=Math.max(0,Math.round(ms/6e4)),h=Math.floor(m/60);return m<60?m+' min':h<48?h+' hr'+(m%60&&h<10?' '+m%60+' min':''):Math.round(h/24)+' days'};
+const cell=(l,v,n)=>`<div><small>${l}</small><b>${v}</b><small>${n||''}</small></div>`;
 const L={
+ pace:async()=>{const d=await usage(),c=d&&d.sites.claude||{},h=hist(),e=h[h.length-1],lab='Claude pace';
+  if(!e)return head(lab)+'<p>Fills in after your first Claude check.</p>';
+  const p=pace(h),left=e[1],now=Date.now(),old=now-e[0]>36e5,rs=c.h5?resetAt(c.h5.reset,d.t):0,out=p>0?e[0]+left/p*36e5:0;
+  const big=old?'Check again':left<=0?'Used up':p==null?left+'% left':!(p>0)?'Idle':out>=(rs||e[0]+18e6)?'On track':'Out at '+tm(new Date(out));
+  const sub=old?`Last check was ${dur(now-e[0])} ago`:left<=0?(rs>now?'Refills at '+tm(new Date(rs)):''):p==null?'Learning your pace, needs 10 more minutes':!(p>0)?`${left}% left, not being used`:`${Math.round(p)}% an hour`+(rs>now?`, refills at ${tm(new Date(rs))}`:'');
+  const wr=c.week?resetAt(c.week.reset,d.t):0,wk=c.week&&wr>now?`${c.week.left}% of the week left, ${Math.round(c.week.left/Math.max(1,(wr-now)/864e5))}% a day until ${new Date(wr).toLocaleDateString('en-US',{weekday:'long'})}`:'';
+  const t0=now-432e5,pt=h.filter(q=>q[0]>=t0),X=q=>((q[0]-t0)/432e3).toFixed(2),Y=q=>(100-q[1]).toFixed(1);
+  const bad=/^Out|^Used/.test(big)&&!old;
+  return head(lab,'as of '+tm(new Date(e[0])))+`<div class="mid${bad?' warn':''}">${big}</div><p>${sub}</p>${wk?`<p class=x>${wk}</p>`:''}`
+   +(pt.length>1?`<div class=plot><svg viewBox="0 0 100 100" preserveAspectRatio=none><path d="M0 100H100" class=ax /><path d="M${pt.map(q=>X(q)+' '+Y(q)).join('L')}"/></svg><i style="left:${X(e)}%;top:${Y(e)}%"></i></div><div class=cap><span>12 hr ago</span><span>5-hour % left</span><span>now</span></div>`:'')},
+ today:async()=>{const s=await geo(),q=`latitude=${s.geo.lat}&longitude=${s.geo.lon}&timezone=auto`;
+  const [w,a]=await Promise.all([J(`https://api.open-meteo.com/v1/forecast?${q}&current=apparent_temperature,wind_speed_10m&daily=sunrise,sunset&hourly=precipitation_probability&forecast_hours=12&forecast_days=2&temperature_unit=fahrenheit&wind_speed_unit=mph`),
+   J(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}&current=us_aqi`).catch(()=>null)]);
+  const n=w.current.time,y=w.daily,ev=[['Sunrise',y.sunrise[0]],['Sunset',y.sunset[0]],['Sunrise',y.sunrise[1]]].find(x=>x[1]>n)||['Sunset',y.sunset[1]];
+  const P=w.hourly.precipitation_probability,mx=Math.max(...P),at=w.hourly.time[P.indexOf(mx)],lt=t=>{const H=+t.slice(11,13),M=t.slice(14,16);return C.set.h24?t.slice(11,16):(H%12||12)+(M=='00'?'':':'+M)+(H<12?' AM':' PM')};
+  const q1=a&&a.current.us_aqi,aq=v=>v<=50?'Good':v<=100?'Moderate':v<=150?'Poor if sensitive':v<=200?'Unhealthy':'Very unhealthy';
+  return head('Outside',esc(s.city))+'<div class=q>'+cell('Feels like',Math.round(w.current.apparent_temperature)+'°','Wind '+Math.round(w.current.wind_speed_10m)+' mph')
+   +cell('Rain or snow',mx+'%',mx>=20?'most likely '+lt(at):'next 12 hours')+cell(ev[0],lt(ev[1]),'in '+dur(new Date(ev[1])-new Date(n)))+cell('Air quality',q1==null?'–':Math.round(q1),q1==null?'':aq(q1))+'</div>'},
+ code:async()=>{const day=d=>d.toDateString(),D=[...Array(7)].map((_,i)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-6+i);return d});
+  const rp=C.set.repo||(location.hostname.endsWith('.github.io')?location.hostname.split('.')[0]+location.pathname.split('/').slice(0,2).join('/'):'');if(!rp)throw Error('repo');
+  const c=await J(`https://api.github.com/repos/${rp.split('/').map(encodeURIComponent).join('/')}/commits?per_page=100&since=${D[0].toISOString()}`);
+  const t=c.map(x=>new Date(x.commit.committer.date)),n=D.map(d=>t.filter(x=>day(x)==day(d)).length),mx=Math.max(1,...n);
+  return head('Commits, last 7 days',esc(rp.split('/')[1]))+`<div class=duo><div><div class=big>${c.length}${c.length==100?'+':''}</div><p>${t[0]?'Last '+dur(Date.now()-t[0])+' ago':'None this week'}</p></div><div class=bars>${D.map((d,i)=>`<div class="${i==6?'on':''}"><small>${n[i]||''}</small><i style="height:calc((100% - 2.4em)*${(n[i]/mx).toFixed(3)})"></i><small>${d.toLocaleDateString('en-US',{weekday:'narrow'})}</small></div>`).join('')}</div></div>`},
+ // any "name number unit" message sent to <topic>-stats, e.g. "iPhone battery 82%"; the last value of each name is kept on this device
+ stats:async()=>{if(!C.set.ntfy)throw Error('ntfy');let v={};try{v=JSON.parse(localStorage.stats)||{}}catch{}
+  const t=await(await fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-stats')+'/json?poll=1&since=all')).text();
+  t.trim().split('\n').filter(Boolean).map(l=>JSON.parse(l)).filter(e=>e.event=='message').forEach(e=>{const m=String(e.message).trim().match(/^(.{1,40}?)[\s:=]+(-?[\d.,]+)\s*(\S{0,8})$/);if(m&&(!v[m[1]]||v[m[1]].t<=e.time))v[m[1]]={n:m[2],u:m[3],t:e.time}});
+  localStorage.stats=JSON.stringify(v);const a=Object.entries(v).sort((x,y)=>y[1].t-x[1].t).slice(0,6);
+  return head('My stats')+(a.length?'<div class=q>'+a.map(([k,x])=>{const low=x.u=='%'&&/batter/i.test(k)&&parseFloat(x.n)<20;return cell(esc(k),`<span class="${low?'warn':''}">${esc(x.n)}<u>${esc(x.u)}</u></span>`,(low?'Low, ':'')+dur(Date.now()-x.t*1e3)+' ago')}).join('')+'</div>':'<p>Nothing sent yet. In Shortcuts, post a line like “iPhone battery 82%” to your ntfy topic with -stats on the end.</p>')},
  clock:()=>{const d=new Date(),z=C.set.tz,p=parts(d,z),f=o=>d.toLocaleDateString('en-US',{...o,timeZone:z});
   return `<h3 class=cols><span>${f({weekday:'long'})}</span><span>${f({month:'long',day:'numeric'})}</span><span>${esc(C.set.city)}</span><em>${p.dayPeriod||''}</em></h3><div class=clk><span>${p.hour}<u>:</u>${p.minute}</span></div>`},
- weather:async()=>{const s=C.set;
-  if(s.geo?.q!==s.city){const r=(await J('https://geocoding-api.open-meteo.com/v1/search?count=1&name='+encodeURIComponent(s.city))).results?.[0];if(!r)throw Error('city not found');s.geo={q:s.city,lat:r.latitude,lon:r.longitude};save()}
+ weather:async()=>{const s=await geo();
   const w=await J(`https://api.open-meteo.com/v1/forecast?latitude=${s.geo.lat}&longitude=${s.geo.lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&hourly=temperature_2m&forecast_hours=12&temperature_unit=fahrenheit&timezone=auto`);
   if(w.timezone&&s.tz!==w.timezone){s.tz=w.timezone;save();tock()}
   const h=w.hourly,hr=t=>{const n=+t.slice(11,13);return C.set.h24?t.slice(11,16):(n%12||12)+(n<12?' AM':' PM')};
@@ -62,9 +115,7 @@ const L={
   const t=await(await fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy)+'/json?poll=1&since=24h')).text();
   const ev=t.trim().split('\n').filter(Boolean).map(l=>JSON.parse(l)).filter(e=>e.event=='message').slice(-10).reverse();
   return head('Feed')+(ev.length?rows(ev.map(e=>[tm(new Date(e.time*1e3)),(e.title?e.title+': ':'')+e.message])):'<p>Nothing new</p>')},
- usage:async()=>{const t=!C.set.ntfy?'':await(await fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-usage')+'/json?poll=1&since=all')).text();
-  const m=t.trim().split('\n').filter(Boolean).map(l=>JSON.parse(l)).filter(e=>e.event=='message').pop();
-  let d=m?JSON.parse(m.message):null;try{const l=JSON.parse(localStorage.usage||'null');if(l&&(!d||l.t>d.t))d=l}catch{}
+ usage:async()=>{const d=await usage();
   const s=d&&d.sites.claude||{},pct=x=>Math.max(0,Math.min(100,+(x&&x.left)||0));
   const ring=(r,x,cls)=>{const c=2*Math.PI*r;return `<circle r=${r} class="trk ${cls}"/>`+(x?`<circle r=${r} class="val ${cls}${pct(x)<20?' low':''}" stroke-dasharray="${c*pct(x)/100} ${c}"/>`:'')};
   const stat=(n,x)=>`<div><small>${n}</small><b>${x?pct(x)+'%':'–'}</b><small>${x?(pct(x)<20?'Low, ':'')+(x.reset?'resets '+esc(String(x.reset).replace(/(\d|resets|in) /g,'$1\u00a0')):''):''}</small></div>`;
@@ -72,8 +123,8 @@ const L={
    +`<div class=use><svg class=dial viewBox="-50 -50 100 100"><g transform="rotate(-90)">${ring(46,s.h5,'o')}${ring(36,s.week,'i')}</g><text dy=".35em">${s.err?'!':s.h5?pct(s.h5)+'<tspan>%</tspan>':'–'}</text></svg>`
    +(s.err?`<p>${esc(s.err)}</p>`:d?`<div class=st>${stat('5-hour',s.h5)}${stat('Week',s.week)}</div>`:`<p>${C.set.ntfy||C.set.uipad?'No data yet. Tap ↻ to check.':'Hold, tap this tile and set an ntfy topic to start.'}</p>`)+'</div>'}
 };
-const NAME={clock:'Clock',weather:'Weather',cal:'Calendar',mail:'Mail',feed:'Feed',usage:'Claude usage'};
-const ERR={signin:'<p class=si>Tap to sign in to Google</p>',401:'<p class=si>Tap to sign in to Google</p>',gid:'<p>Hold, then tap this tile to add a Google client ID</p>',ntfy:'<p>Hold, then tap this tile to set an ntfy topic</p>'};
+const NAME={clock:'Clock',weather:'Weather',cal:'Calendar',mail:'Mail',feed:'Feed',usage:'Claude usage',pace:'Claude pace',today:'Outside',code:'Commits',stats:'My stats'};
+const ERR={signin:'<p class=si>Tap to sign in to Google</p>',401:'<p class=si>Tap to sign in to Google</p>',gid:'<p>Hold, then tap this tile to add a Google client ID</p>',ntfy:'<p>Hold, then tap this tile to set an ntfy topic</p>',repo:'<p>Hold, then tap this tile to set a GitHub project</p>'};
 async function load(el){let h;try{h=await L[el.dataset.t]()}catch(e){h=head(NAME[el.dataset.t])+(ERR[e.message]||'<p>Couldn\'t load: '+esc(e.message)+'</p>')}
  if(el._h!==h){el._h=h;el.innerHTML=h}fit(el)}
 // size the clock to its tile, and drop list rows that would be cut in half
@@ -85,9 +136,9 @@ const fitAll=()=>document.querySelectorAll('.b').forEach(fit);addEventListener('
 const tock=()=>document.querySelectorAll('.b[data-t=clock]').forEach(load);
 const refresh=()=>document.querySelectorAll('.b').forEach(load);
 
-const FLD={weather:[['city','City']],clock:[['h24','24-hour clock','check']],cal:[['gid','Google client ID']],mail:[['gid','Google client ID']],feed:[['ntfy','ntfy topic']],usage:[['ntfy','ntfy topic'],['uauto','Auto-check','check'],['urefresh','Check every (minutes)','num'],['uipad','Check on this iPad (Userscripts) instead of PC','check']]};
+const FLD={weather:[['city','City']],clock:[['h24','24-hour clock','check']],cal:[['gid','Google client ID']],mail:[['gid','Google client ID']],feed:[['ntfy','ntfy topic']],stats:[['ntfy','ntfy topic']],today:[['city','City']],code:[['repo','GitHub project (owner/name)']],pace:[['ntfy','ntfy topic']],usage:[['ntfy','ntfy topic'],['uauto','Auto-check','check'],['urefresh','Check every (minutes)','num'],['uipad','Check on this iPad (Userscripts) instead of PC','check']]};
 const back=t=>(FLD[t]||[]).map(([k,l,ty])=>ty=='check'?`<label class=ck><input type=checkbox data-f=${k} ${C.set[k]?'checked':''}> ${l}</label>`:`<label>${l}<input data-f=${k} ${ty=='num'?'type=number min=1 inputmode=numeric':''} value="${esc(C.set[k]||'')}"></label>`).join('')
- +(t=='weather'?'<button class=loc>Use my location</button>':'')+(t=='cal'||t=='mail'?'<button class=gsi>Sign in to Google</button>':'')+'<button class="ok go">Done</button>';
+ +(t=='weather'||t=='today'?'<button class=loc>Use my location</button>':'')+(t=='cal'||t=='mail'?'<button class=gsi>Sign in to Google</button>':'')+'<button class="ok go">Done</button>';
 const idx=()=>Math.round($('#pages').scrollLeft/$('#pages').clientWidth)||0;
 const dots=()=>document.querySelectorAll('#dots b').forEach((d,i)=>d.classList.toggle('on',i==idx()));
 function render(){
@@ -178,7 +229,7 @@ $('#tdlg').addEventListener('input',e=>{const k=e.target.dataset.c;if(k){C.theme
 
 // AI usage: ask for a fresh check (PC agent via ntfy, or this iPad's Safari loop), then re-read results
 addEventListener('dashbgdone',()=>{try{const v=JSON.parse(document.documentElement.dataset.dashbgres);if(v&&v.t&&v.sites)localStorage.usage=JSON.stringify(v)}catch{}
- document.querySelectorAll('.b[data-t=usage]').forEach(load)});
+ document.querySelectorAll('.b[data-t=usage],.b[data-t=pace]').forEach(load)});
 function runUsage(visible){if(!C.set.ntfy&&!C.set.uipad)return;localStorage.ul=Date.now(); // persisted: the iPad loop reloads this page
  document.querySelectorAll('.b[data-t=usage]').forEach(b=>{const e=b.querySelector('h3 em');if(e)e.textContent='Checking…';b._h=0});
  if(C.set.uipad){const u='https://claude.ai/settings/usage#dashrun='+encodeURIComponent(C.set.ntfy),d=document.documentElement;
@@ -188,7 +239,7 @@ function runUsage(visible){if(!C.set.ntfy&&!C.set.uipad)return;localStorage.ul=D
   // Safari extensions don't run inside Home Screen apps; x-safari- opens real Safari on iPadOS 17+ only
   location.href='x-safari-'+u;setTimeout(()=>{if(!document.hidden)alert('Checking on the iPad needs Safari. Open the dashboard in a Safari tab:\n'+location.origin+location.pathname+'\nthen tap ↻ there.')},2500)}
  else{fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-run'),{method:'POST',body:'run'}).catch(()=>{});
-  setTimeout(()=>document.querySelectorAll('.b[data-t=usage]').forEach(load),6e4)}}
+  setTimeout(()=>document.querySelectorAll('.b[data-t=usage],.b[data-t=pace]').forEach(load),6e4)}}
 setInterval(()=>{if(!C.set.uauto||(C.set.uipad&&!(+document.documentElement.dataset.dashus>=11))||document.hidden||document.body.classList.contains('edit')||!document.querySelector('.b[data-t=usage]'))return;
  if(Date.now()-(+localStorage.ul||0)>=Math.max(1,+C.set.urefresh||2)*6e4)runUsage()},15e3);
 

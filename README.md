@@ -17,6 +17,17 @@ On the iPad: Safari → open the site → Share → Add to Home Screen. Also set
 4. On the iPad: edit mode (long-press) → Config → set `set.gid` to the client ID. Tap a Calendar/Mail tile → sign in.
 Limit: tokens last about 1h, so a Google tile shows "Tap to sign in" again after that. No server means no refresh tokens.
 
+## My stats (numbers from your iPhone or iPad)
+The **My stats** tile shows any number you send to your ntfy topic with `-stats` on the end. Write the message as a name, a number and an optional unit: `iPhone battery 82%`, `Steps 6412`, `Sleep 7.2 hr`.
+
+Battery, in the Shortcuts app:
+1. New shortcut, add **Get Battery Level**.
+2. Add **Text**: `iPhone battery ` then the Battery Level variable, then `%`.
+3. Add **Get Contents of URL**: `https://ntfy.sh/YOURTOPIC-stats`, Method **POST**, Request Body **File**, File = the Text.
+4. Automation tab → New → **Time of Day** (or **Charger**) → run that shortcut, with "Run Immediately" on.
+
+Anyone who knows your topic name can read what you send, so don't send anything sensitive.
+
 ## Other settings (Config, JSON)
 `set.city` (weather), `set.ntfy` (topic name; anyone who knows it can read it, so pick a long random one), `set.nightFrom`/`nightTo`. Copy this JSON to back up your layout.
 Edit mode: tap a tile or dock button to flip it and edit its settings (city, ntfy topic, Google client ID, button action). Theme changes colors live.
