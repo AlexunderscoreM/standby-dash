@@ -228,8 +228,9 @@ $('#tdlg').addEventListener('click',e=>{const n=e.target.dataset.n;if(n){C.theme
 $('#tdlg').addEventListener('input',e=>{const k=e.target.dataset.c;if(k){C.theme[k]=e.target.value;applyTheme();save()}});
 
 // AI usage: ask for a fresh check (PC agent via ntfy, or this iPad's Safari loop), then re-read results
+const uload=()=>document.querySelectorAll('.b[data-t=usage],.b[data-t=pace]').forEach(load);
 addEventListener('dashbgdone',()=>{try{const v=JSON.parse(document.documentElement.dataset.dashbgres);if(v&&v.t&&v.sites)localStorage.usage=JSON.stringify(v)}catch{}
- document.querySelectorAll('.b[data-t=usage],.b[data-t=pace]').forEach(load)});
+ uload()});
 function runUsage(visible){if(!C.set.ntfy&&!C.set.uipad)return;localStorage.ul=Date.now(); // persisted: the iPad loop reloads this page
  document.querySelectorAll('.b[data-t=usage]').forEach(b=>{const e=b.querySelector('h3 em');if(e)e.textContent='Checking…';b._h=0});
  if(C.set.uipad){const u='https://claude.ai/settings/usage#dashrun='+encodeURIComponent(C.set.ntfy),d=document.documentElement;
@@ -239,9 +240,9 @@ function runUsage(visible){if(!C.set.ntfy&&!C.set.uipad)return;localStorage.ul=D
   // Safari extensions don't run inside Home Screen apps; x-safari- opens real Safari on iPadOS 17+ only
   location.href='x-safari-'+u;setTimeout(()=>{if(!document.hidden)alert('Checking on the iPad needs Safari. Open the dashboard in a Safari tab:\n'+location.origin+location.pathname+'\nthen tap ↻ there.')},2500)}
  else{fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-run'),{method:'POST',body:'run'}).catch(()=>{});
-  setTimeout(()=>document.querySelectorAll('.b[data-t=usage],.b[data-t=pace]').forEach(load),6e4)}}
+  [25e3,6e4].forEach(t=>setTimeout(uload,t))}}
 setInterval(()=>{if(!C.set.uauto||(C.set.uipad&&!(+document.documentElement.dataset.dashus>=11))||document.hidden||document.body.classList.contains('edit')||!document.querySelector('.b[data-t=usage]'))return;
- if(Date.now()-(+localStorage.ul||0)>=Math.max(1,+C.set.urefresh||2)*6e4)runUsage()},15e3);
+ if(Date.now()-(+localStorage.ul||0)>=Math.max(1,+C.set.urefresh||2)*6e4){if(C.set.uipad)runUsage();else{localStorage.ul=Date.now();uload()}}},15e3); // PC mode: the PC checks by itself, so only re-read its results
 
 // night dimming + small random drift each minute against burn-in
 const rnd=()=>Math.round(Math.random()*16-8);

@@ -69,7 +69,7 @@ Three ways to fetch it:
    - `<html>` was null at document-start.
    - The status bar covered the UI, so it's now a bottom pill with `pointer-events:none`.
    - **Whether the full visible run works end-to-end on the device is unconfirmed.** The last device test was before v10/v11.
-3. **PC agent** (silent, needs the PC on): `node usage.js login` once (a visible Chrome window), then `node usage.js <topic>` runs headless Chrome with a de-"Headless" user agent, every 15 min plus on demand. The tile's ↻ posts to `<topic>-run`. **Not yet run by the user.** Cloudflare may block headless Chrome; `--visible` is available as a fallback.
+3. **PC agent** (silent, needs the PC on): the user double-clicks `pc-agent/setup.bat`, which installs, asks for the topic, opens Chrome for login, tests with `--once` and adds a hidden launcher to the Windows Startup folder. `stop.bat` undoes it. It checks every 10 min and posts only changes, plus one post every 30 min. ↻ posts to `<topic>-run`. The dashboard's own timer only re-reads results in this mode; it must not post to `-run`, because ntfy's free tier allows about 250 messages a day per IP address. Local port 47613 keeps it to one copy. **Not yet run by the user, and setup.bat has not been run on real Windows.** Claude may refuse headless Chrome; `--visible` is for troubleshooting.
 
 `parse(text)` exists in both `pc-agent/usage.js` and the userscript. Keep them in sync. It looks for the labels `5h|session` and `week`, then nearby `NN% used|left` and `Resets …`.
 

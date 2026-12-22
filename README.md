@@ -22,9 +22,8 @@ The **My stats** tile shows any number you send to your ntfy topic with `-stats`
 
 Battery, in the Shortcuts app:
 1. New shortcut, add **Get Battery Level**.
-2. Add **Text**: `iPhone battery ` then the Battery Level variable, then `%`.
-3. Add **Get Contents of URL**: `https://ntfy.sh/YOURTOPIC-stats`, Method **POST**, Request Body **File**, File = the Text.
-4. Automation tab → New → **Time of Day** (or **Charger**) → run that shortcut, with "Run Immediately" on.
+2. Add **Get Contents of URL** with `https://ntfy.sh/YOURTOPIC-stats/publish?message=iPhone%20battery%20` then the **Battery Level** variable, then `%25`. Leave the method on GET.
+3. Automation tab → New → **Charger** (or **Time of Day**, or **Battery Level**) → **Run Immediately** → pick that shortcut.
 
 Anyone who knows your topic name can read what you send, so don't send anything sensitive.
 
@@ -35,10 +34,11 @@ Hot-key `k`: `url` (e.g. `maps://`), `shortcut` (Shortcut name), `hook` (POSTs t
 
 ## AI usage tile (runs on your Windows PC)
 The iPad can't run a browser robot, so `pc-agent/` runs on your PC with your real Chrome. It reads the 5-hour and weekly limits from Claude, then posts them to ntfy for the **usage** tile.
-1. Install Node.js 18+ from nodejs.org. Then in a terminal: `cd pc-agent` and `npm install`
-2. `node usage.js login`: Chrome opens. Log in to each tab, then close the window. Your session is saved in `pc-agent/profile/`, which is git-ignored, so keep it private.
-3. `node usage.js YOURTOPIC`: use the same ntfy topic you set on the dashboard. It checks every 15 min. Tapping the tile on the iPad asks for a fresh check.
-4. To start it automatically and **invisibly** (no Chrome window, no console), use Task Scheduler → Create Basic Task → "When I log on" → Program `wscript.exe`, arguments `"C:\path\to\pc-agent\start-hidden.vbs" YOURTOPIC`.
+1. Install Node.js (LTS) from nodejs.org.
+2. Download https://github.com/AlexunderscoreM/standby-dash/archive/refs/heads/main.zip and extract it somewhere it can stay, such as Documents.
+3. Open `pc-agent` and double-click **setup.bat**. It asks for your ntfy topic, opens Chrome so you can log in to Claude once, runs a test check, then starts the helper hidden, now and at every Windows sign-in.
+To stop it and remove it from startup, double-click **stop.bat**. Your login stays in `pc-agent/profile/`, which is git-ignored; keep that folder private.
+It checks every 10 minutes and sends only changes (ntfy's free tier allows about 250 messages a day). The refresh arrow on the tile asks for a check right away.
 Checks run headless, so nothing shows on your monitors. Add `--visible` after the topic only to troubleshoot. If Claude shows ⚠ "no usage found" only in hidden mode, its bot check is blocking headless Chrome. Tell me and we'll adjust.
 After each run, `pc-agent/debug/<site>.txt` and `.png` show what the page looked like. If a site shows ⚠, send me that text so I can tune the parser or URL. Test: `npm test`.
 
