@@ -1,15 +1,22 @@
 'use strict';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const DEF={set:{city:'New York',ntfy:'',gid:'',nightFrom:22,nightTo:6},
- pages:[[{t:'clock',s:'l'},{t:'weather',s:'m'},{t:'cal',s:'m'}],[{t:'mail',s:'m'},{t:'feed',s:'l'}]],
+const DEF={set:{city:'New York',ntfy:'',gid:'',nightFrom:22,nightTo:6,uadded:1,ushrunk:1,v2:1},
+ pages:[[{t:'clock',s:'w'},{t:'weather',s:'s'},{t:'cal',s:'s'},{t:'usage',s:'m'}],[{t:'mail',s:'m'},{t:'feed',s:'m'}]],
  dock:[{i:'💡',l:'Lights',k:'shortcut',v:'Lights'},{i:'🎵',l:'Music',k:'url',v:'music://'},{i:'🏠',l:'Hook',k:'hook',v:'https://example.com/hook'}]};
-const PRE={Dark:{bg:'#000000',tile:'#1c1c1e',text:'#ffffff',sub:'#8e8e93',accent:'#0a84ff'},Midnight:{bg:'#0b1020',tile:'#161d36',text:'#e8ecff',sub:'#8791b8',accent:'#7c9cff'},Forest:{bg:'#06100a',tile:'#10241a',text:'#e6f4ea',sub:'#7fa38c',accent:'#34c759'},Sunset:{bg:'#14080a',tile:'#2a1216',text:'#fff1e6',sub:'#c49a8a',accent:'#ff9f0a'},Light:{bg:'#f2f2f7',tile:'#ffffff',text:'#1c1c1e',sub:'#6e6e73',accent:'#007aff'}};
+const PRE={Swiss:{bg:'#000000',tile:'#161616',text:'#ffffff',sub:'#949494',accent:'#f5c400'},Dark:{bg:'#000000',tile:'#1c1c1e',text:'#ffffff',sub:'#8e8e93',accent:'#0a84ff'},Midnight:{bg:'#0b1020',tile:'#161d36',text:'#e8ecff',sub:'#8791b8',accent:'#7c9cff'},Forest:{bg:'#06100a',tile:'#10241a',text:'#e6f4ea',sub:'#7fa38c',accent:'#34c759'},Sunset:{bg:'#14080a',tile:'#2a1216',text:'#fff1e6',sub:'#c49a8a',accent:'#ff9f0a'},Light:{bg:'#f2f2f7',tile:'#ffffff',text:'#1c1c1e',sub:'#6e6e73',accent:'#007aff'}};
 let C;try{C=JSON.parse(localStorage.c)}catch{}C=C||JSON.parse(JSON.stringify(DEF));
 if(C.set.uauto==null)C.set.uauto=true;
 if(!C.set.ushrunk){C.set.ushrunk=1;C.pages.forEach(p=>p.forEach(t=>{if(t.t=='usage')t.s='m'}));localStorage.c=JSON.stringify(C)}
-if(!C.set.uadded){C.set.uadded=1;if(!C.pages.some(p=>p.some(t=>t.t=='usage')))C.pages.push([{t:'usage',s:'m'}]);localStorage.c=JSON.stringify(C)}if(!C.set.urefresh)C.set.urefresh=2;let uOpen=null;
-const applyTheme=()=>{C.theme={...PRE.Dark,...C.theme};for(const k in C.theme)document.documentElement.style.setProperty('--'+k,C.theme[k])};applyTheme();
+if(!C.set.uadded){C.set.uadded=1;if(!C.pages.some(p=>p.some(t=>t.t=='usage')))C.pages.push([{t:'usage',s:'m'}]);localStorage.c=JSON.stringify(C)}if(!C.set.urefresh)C.set.urefresh=2;
+// one-time move to the Swiss look: wide clocks, the untouched default page gets the new layout, the untouched default colours become Swiss
+if(!C.set.v2){C.set.v2=1;const P=C.pages;
+ if(P[0]&&P[0].map(t=>t.t+t.s).join()=='clockl,weatherm,calm'){const k=P.findIndex(p=>p.length==1&&p[0].t=='usage');if(k>0){P.splice(k,1);P[0]=JSON.parse(JSON.stringify(DEF.pages[0]))}}
+ P.forEach(p=>p.forEach(t=>{if(t.t=='clock'&&t.s=='l')t.s='w'}));
+ if(C.theme&&Object.keys(PRE.Dark).every(k=>C.theme[k]==PRE.Dark[k]))delete C.theme;localStorage.c=JSON.stringify(C)}
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,p)=>{const y=rgb(b);return `rgb(${rgb(a).map((v,i)=>Math.round(v+(y[i]-v)*p))})`};
+const applyTheme=()=>{const t=C.theme={...PRE.Swiss,...C.theme},[r,g,b]=rgb(t.accent),
+ v={...t,line:mix(t.bg,t.text,.17),ctl:mix(t.tile,t.text,.1),on:r*.3+g*.59+b*.11>140?'#000':'#fff'};for(const k in v)document.documentElement.style.setProperty('--'+k,v[k])};applyTheme();
 const save=()=>localStorage.c=JSON.stringify(C);
 const J=async(u,o)=>{const r=await fetch(u,o);if(!r.ok)throw Error(r.status);return r.json()};
 
@@ -25,51 +32,68 @@ const signIn=()=>{const st=crypto.getRandomValues(new Uint32Array(2)).join('');l
  // usage results handed back by the userscript
  const us=h.get('usage');if(us){try{const v=JSON.parse(us);if(v&&v.t&&v.sites)localStorage.usage=JSON.stringify(v)}catch{}history.replaceState(null,'',location.pathname)}}
 
-const wx=c=>c==0?'☀️':c<4?'⛅':c<50?'🌫':c<70?'🌧':c<80?'❄️':c<95?'🌧':'⛈';
+const wx=c=>c==0?'Clear':c<3?'Partly cloudy':c==3?'Cloudy':c<50?'Fog':c<60?'Drizzle':c<70?'Rain':c<80?'Snow':c<83?'Showers':c<95?'Snow showers':'Thunderstorm';
+// times follow the clock's 24-hour switch; parts() keeps AM/PM out of the big numerals
+const parts=(d,tz)=>{const o={};new Intl.DateTimeFormat('en-US',{hour:C.set.h24?'2-digit':'numeric',minute:'2-digit',hourCycle:C.set.h24?'h23':'h12',timeZone:tz}).formatToParts(d).forEach(p=>o[p.type]=p.value);return o};
+const tm=d=>{const p=parts(d);return p.hour+':'+p.minute+(p.dayPeriod?' '+p.dayPeriod:'')};
+const head=(l,x='',btn='')=>`<h3><span>${l}</span><em class=x>${x}</em>${btn}</h3>`;
+const rel=at=>{const m=Math.round((at-Date.now())/6e4);return m<=0?'now':m<60?`in ${m} min`:m<720?`in ${Math.round(m/60)} hr`:''};
+// rows: [label, text, start time for a live countdown]; the first one is the hero
+const rows=a=>`<div class=rows>${a.map(([b,t,at],i)=>`<div class="r${i?'':' n'}"><b>${esc(b)}</b><span>${esc(t)}</span>${at?`<i data-at=${at}>${rel(at)}</i>`:''}</div>`).join('')}</div>`;
 const L={
- clock:()=>{const d=new Date(),z=C.set.tz;return `<div class=clk>${d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit',hour12:!C.set.h24,timeZone:z})}</div><div>${esc(C.set.city)} · ${d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric',timeZone:z})}</div>`},
+ clock:()=>{const d=new Date(),z=C.set.tz,p=parts(d,z),f=o=>d.toLocaleDateString('en-US',{...o,timeZone:z});
+  return `<h3 class=cols><span>${f({weekday:'long'})}</span><span>${f({month:'long',day:'numeric'})}</span><span>${esc(C.set.city)}</span><em>${p.dayPeriod||''}</em></h3><div class=clk><span>${p.hour}<u>:</u>${p.minute}</span></div>`},
  weather:async()=>{const s=C.set;
   if(s.geo?.q!==s.city){const r=(await J('https://geocoding-api.open-meteo.com/v1/search?count=1&name='+encodeURIComponent(s.city))).results?.[0];if(!r)throw Error('city not found');s.geo={q:s.city,lat:r.latitude,lon:r.longitude};save()}
-  const w=await J(`https://api.open-meteo.com/v1/forecast?latitude=${s.geo.lat}&longitude=${s.geo.lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&timezone=auto`);
-  if(w.timezone&&s.tz!==w.timezone){s.tz=w.timezone;save();document.querySelectorAll('.b[data-t=clock]').forEach(el=>el.innerHTML=L.clock())}
-  return `<h3>${esc(s.city)}</h3><span class=big>${wx(w.current.weather_code)} ${Math.round(w.current.temperature_2m)}°F</span><p>H ${Math.round(w.daily.temperature_2m_max[0])}° · L ${Math.round(w.daily.temperature_2m_min[0])}°</p>`},
- cal:async()=>{const d=await G('https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=5&timeMin='+encodeURIComponent(new Date().toISOString()));
-  return '<h3>Calendar</h3>'+(d.items.map(e=>{const t=e.start.dateTime?new Date(e.start.dateTime):new Date(e.start.date+'T00:00');
-   return `<p><small>${t.toLocaleString([],e.start.dateTime?{weekday:'short',hour:'numeric',minute:'2-digit'}:{weekday:'short'})}</small>${esc(e.summary||'(no title)')}</p>`}).join('')||'<p>Nothing upcoming</p>')},
+  const w=await J(`https://api.open-meteo.com/v1/forecast?latitude=${s.geo.lat}&longitude=${s.geo.lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&hourly=temperature_2m&forecast_hours=12&temperature_unit=fahrenheit&timezone=auto`);
+  if(w.timezone&&s.tz!==w.timezone){s.tz=w.timezone;save();tock()}
+  const h=w.hourly,hr=t=>{const n=+t.slice(11,13);return C.set.h24?t.slice(11,16):(n%12||12)+(n<12?' AM':' PM')};
+  return head(wx(w.current.weather_code),esc(s.city))+`<div class=big>${Math.round(w.current.temperature_2m)}°</div><p>${Math.round(w.daily.temperature_2m_max[0])}° high, ${Math.round(w.daily.temperature_2m_min[0])}° low</p>`
+   +(h?`<div class=hrs>${[2,4,6,8,10].filter(i=>h.time[i]).map(i=>`<div><small>${hr(h.time[i])}</small>${Math.round(h.temperature_2m[i])}°</div>`).join('')}</div>`:'')},
+ cal:async()=>{const d=await G('https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=8&timeMin='+encodeURIComponent(new Date().toISOString()));
+  return head('Next')+(d.items.length?rows(d.items.map(e=>{const all=!e.start.dateTime,t=new Date(e.start.dateTime||e.start.date+'T00:00'),today=t.toDateString()==new Date().toDateString()||t<Date.now();
+   return [all?(today?'Today':t.toLocaleDateString('en-US',{weekday:'short'})):(today?'':t.toLocaleDateString('en-US',{weekday:'short'})+' ')+tm(t),e.summary||'(no title)',all?0:+t]})):'<p>Nothing upcoming</p>')},
  mail:async()=>{const B='https://gmail.googleapis.com/gmail/v1/users/me/';
-  const [lb,ls]=await Promise.all([G(B+'labels/INBOX'),G(B+'messages?labelIds=INBOX&labelIds=UNREAD&maxResults=4')]);
+  const [lb,ls]=await Promise.all([G(B+'labels/INBOX'),G(B+'messages?labelIds=INBOX&labelIds=UNREAD&maxResults=8')]);
   const ms=await Promise.all((ls.messages||[]).map(m=>G(`${B}messages/${m.id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From`)));
   const h=(m,n)=>m.payload.headers.find(x=>x.name==n)?.value||'';
-  return `<h3>Mail · ${lb.messagesUnread} unread</h3>`+ms.map(m=>`<p><small>${esc(h(m,'From').replace(/<.*/,''))}</small>${esc(h(m,'Subject'))}</p>`).join('')},
+  return head('Unread mail')+`<div class=duo><div class=big>${+lb.messagesUnread||0}</div>${rows(ms.map(m=>[h(m,'From').replace(/<.*/,'').replace(/"/g,''),h(m,'Subject')]))}</div>`},
  feed:async()=>{if(!C.set.ntfy)throw Error('ntfy');
   const t=await(await fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy)+'/json?poll=1&since=24h')).text();
-  const ev=t.trim().split('\n').filter(Boolean).map(l=>JSON.parse(l)).filter(e=>e.event=='message').slice(-6).reverse();
-  return '<h3>Feed</h3>'+(ev.map(e=>`<p><small>${new Date(e.time*1e3).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small>${esc((e.title?e.title+': ':'')+e.message)}</p>`).join('')||'<p>Nothing new</p>')}
-,usage:async()=>{let note='';const t=!C.set.ntfy?'':await(await fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-usage')+'/json?poll=1&since=all')).text();
+  const ev=t.trim().split('\n').filter(Boolean).map(l=>JSON.parse(l)).filter(e=>e.event=='message').slice(-10).reverse();
+  return head('Feed')+(ev.length?rows(ev.map(e=>[tm(new Date(e.time*1e3)),(e.title?e.title+': ':'')+e.message])):'<p>Nothing new</p>')},
+ usage:async()=>{const t=!C.set.ntfy?'':await(await fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-usage')+'/json?poll=1&since=all')).text();
   const m=t.trim().split('\n').filter(Boolean).map(l=>JSON.parse(l)).filter(e=>e.event=='message').pop();
-  const head=d=>`<h3>AI usage${d&&d.t?' · '+new Date(d.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''}<button class=ur>↻</button>${d&&Object.values(d.sites).some(s=>s.bg)?'<button class="ur uv">Visible check</button>':''}</h3>`;
   let d=m?JSON.parse(m.message):null;try{const l=JSON.parse(localStorage.usage||'null');if(l&&(!d||l.t>d.t))d=l}catch{}
-  if(!d)note=C.set.ntfy||C.set.uipad?'<p>No data yet. Tap ↻ to check.</p>':'<p>Long-press, tap this tile and set an ntfy topic to start.</p>';
-  d=d||{t:0,sites:{claude:{}}};const pct=x=>Math.max(0,Math.min(100,+(x&&x.left)||0));
+  const s=d&&d.sites.claude||{},pct=x=>Math.max(0,Math.min(100,+(x&&x.left)||0));
   const ring=(r,x,cls)=>{const c=2*Math.PI*r;return `<circle r=${r} class="trk ${cls}"/>`+(x?`<circle r=${r} class="val ${cls}${pct(x)<20?' low':''}" stroke-dasharray="${c*pct(x)/100} ${c}"/>`:'')};
-  const line=(n,x)=>`<p><small>${n}</small>${x?`${pct(x)}% left${x.reset?' · resets '+esc(x.reset):''}`:'n/a'}</p>`;
-  return head(d)+note+'<div class=dials>'+Object.entries(d.sites).map(([k,s])=>`<div class="dial${uOpen==k?' open':''}" data-k="${esc(k)}">
-   <svg viewBox="-50 -50 100 100">${ring(43,s.h5,'o')}${ring(30,s.week,'i')}<text dy=".35em">${s.err?'⚠':s.h5?pct(s.h5)+'%':'–'}</text></svg><b>${esc({claude:'Claude'}[k]||k)}</b>
-   <div class=det>${s.err?`<p>⚠ ${esc(s.err)}</p>`:line('5 hour',s.h5)+line('Week',s.week)}${d.t?`<p><small>Checked</small>${new Date(d.t).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})}</p>`:''}</div></div>`).join('')+'</div>'}
+  const stat=(n,x)=>`<div><small>${n}</small><b>${x?pct(x)+'%':'–'}</b><small>${x?(pct(x)<20?'Low, ':'')+(x.reset?'resets '+esc(String(x.reset).replace(/(\d|resets|in) /g,'$1\u00a0')):''):''}</small></div>`;
+  return head('Claude usage left',d&&d.t?'Checked '+tm(new Date(d.t)):'',(s.bg?'<button class="ur uv">Visible check</button>':'')+'<button class=ur aria-label="Check now">↻</button>')
+   +`<div class=use><svg class=dial viewBox="-50 -50 100 100"><g transform="rotate(-90)">${ring(46,s.h5,'o')}${ring(36,s.week,'i')}</g><text dy=".35em">${s.err?'!':s.h5?pct(s.h5)+'<tspan>%</tspan>':'–'}</text></svg>`
+   +(s.err?`<p>${esc(s.err)}</p>`:d?`<div class=st>${stat('5-hour',s.h5)}${stat('Week',s.week)}</div>`:`<p>${C.set.ntfy||C.set.uipad?'No data yet. Tap ↻ to check.':'Hold, tap this tile and set an ntfy topic to start.'}</p>`)+'</div>'}
 };
-const ERR={signin:'<p class=si>Tap to sign in to Google</p>',401:'<p class=si>Tap to sign in to Google</p>',gid:'<p>Set Google client ID in ⚙ Config</p>',ntfy:'<p>Set ntfy topic in ⚙ Config</p>'};
-async function load(el){try{el.innerHTML=await L[el.dataset.t]()}catch(e){el.innerHTML=ERR[e.message]||'<p>⚠ '+esc(e.message)+'</p>'}}
+const NAME={clock:'Clock',weather:'Weather',cal:'Calendar',mail:'Mail',feed:'Feed',usage:'Claude usage'};
+const ERR={signin:'<p class=si>Tap to sign in to Google</p>',401:'<p class=si>Tap to sign in to Google</p>',gid:'<p>Hold, then tap this tile to add a Google client ID</p>',ntfy:'<p>Hold, then tap this tile to set an ntfy topic</p>'};
+async function load(el){let h;try{h=await L[el.dataset.t]()}catch(e){h=head(NAME[el.dataset.t])+(ERR[e.message]||'<p>Couldn\'t load: '+esc(e.message)+'</p>')}
+ if(el._h!==h){el._h=h;el.innerHTML=h}fit(el)}
+// size the clock to its tile, and drop list rows that would be cut in half
+function fit(el){const c=el.querySelector('.clk');
+ if(c){const s=c.firstChild;c.style.fontSize='100px';c.style.fontSize=Math.floor(Math.min(c.clientWidth/s.offsetWidth*100,c.clientHeight/.8))+'px'}
+ const a=[...el.querySelectorAll('.r,.hrs')];a.forEach(x=>x.style.visibility='');const b=el.getBoundingClientRect().top+el.clientHeight+1,k=innerWidth?el.getBoundingClientRect().height/el.clientHeight||1:1;
+ if(k>.99&&k<1.01)a.forEach((x,i)=>{if((i||x.className=='hrs')&&x.getBoundingClientRect().bottom>b)x.style.visibility='hidden'})}
+const fitAll=()=>document.querySelectorAll('.b').forEach(fit);addEventListener('resize',fitAll);if(document.fonts)document.fonts.ready.then(fitAll);
+const tock=()=>document.querySelectorAll('.b[data-t=clock]').forEach(load);
 const refresh=()=>document.querySelectorAll('.b').forEach(load);
 
 const FLD={weather:[['city','City']],clock:[['h24','24-hour clock','check']],cal:[['gid','Google client ID']],mail:[['gid','Google client ID']],feed:[['ntfy','ntfy topic']],usage:[['ntfy','ntfy topic'],['uauto','Auto-check','check'],['urefresh','Check every (minutes)','num'],['uipad','Check on this iPad (Userscripts) instead of PC','check']]};
-const back=t=>(FLD[t]||[]).map(([k,l,ty])=>ty=='check'?`<label><input type=checkbox data-f=${k} ${C.set[k]?'checked':''}> ${l}</label>`:`<label>${l}<input data-f=${k} ${ty=='num'?'type=number min=1 inputmode=numeric':''} value="${esc(C.set[k]||'')}"></label>`).join('')
- +(t=='weather'?'<button class=loc>📍 Use my location</button>':'')+(t=='cal'||t=='mail'?'<button class=gsi>Sign in to Google</button>':'')+'<button class=ok>Done</button>';
+const back=t=>(FLD[t]||[]).map(([k,l,ty])=>ty=='check'?`<label class=ck><input type=checkbox data-f=${k} ${C.set[k]?'checked':''}> ${l}</label>`:`<label>${l}<input data-f=${k} ${ty=='num'?'type=number min=1 inputmode=numeric':''} value="${esc(C.set[k]||'')}"></label>`).join('')
+ +(t=='weather'?'<button class=loc>Use my location</button>':'')+(t=='cal'||t=='mail'?'<button class=gsi>Sign in to Google</button>':'')+'<button class="ok go">Done</button>';
 const idx=()=>Math.round($('#pages').scrollLeft/$('#pages').clientWidth)||0;
 const dots=()=>document.querySelectorAll('#dots b').forEach((d,i)=>d.classList.toggle('on',i==idx()));
 function render(){
- $('#pages').innerHTML=C.pages.map((p,pi)=>`<section>${p.map((t,i)=>`<div class="tile ${t.s}" data-p=${pi} data-i=${i}><i class=rm>✕</i><i class=sz>⤢</i><div class=in><div class=f><div class=b data-t=${t.t}></div></div><div class='f bk'>${back(t.t)}</div></div></div>`).join('')}</section>`).join('');
+ $('#pages').innerHTML=C.pages.map((p,pi)=>`<section>${p.map((t,i)=>`<div class="tile ${t.s} T-${t.t}" data-p=${pi} data-i=${i}><i class=sz>${t.s.toUpperCase()}</i><i class=rm>✕</i><div class=in><div class=f><div class=b data-t=${t.t}></div></div><div class='f bk'>${back(t.t)}</div></div></div>`).join('')}</section>`).join('');
  $('#dots').innerHTML=C.pages.map(()=>'<b></b>').join('');
- $('#dock').innerHTML=C.dock.map((b,i)=>`<button data-k=${i}><span>${esc(b.i)}</span><small>${esc(b.l)}</small></button>`).join('');
+ $('#dock').innerHTML=C.dock.map((b,i)=>`<button data-k=${i}>${esc(b.l||b.i)}</button>`).join('');
  dots();refresh()}
 $('#pages').onscroll=dots;
 
@@ -91,14 +115,14 @@ $('#app').addEventListener('click',e=>{
  const a=C.pages[tl.dataset.p],i=+tl.dataset.i;
  if(lm){lm=0;return}
  if(ed){const x=e.target;
-  if(x.closest('.rm'))a.splice(i,1);else if(x.closest('.sz'))a[i].s='sml'['sml'.indexOf(a[i].s)+1]||'s';
+  if(x.closest('.rm'))a.splice(i,1);else if(x.closest('.sz'))a[i].s='smlw'['smlw'.indexOf(a[i].s)+1]||'s';
   else if(x.closest('.ok')){tl.classList.remove('flipped');save();refresh();return}
   else if(x.closest('.loc')){const btn=x.closest('.loc');btn.textContent='Locating…';
-   if(!navigator.geolocation)return btn.textContent='📍 Use my location',alert('Location not available in this browser');
+   if(!navigator.geolocation)return btn.textContent='Use my location',alert('Location not available in this browser');
    return navigator.geolocation.getCurrentPosition(async p=>{const lat=p.coords.latitude,lon=p.coords.longitude;let n='My location';
     try{const r=await Promise.race([new Promise((_,no)=>setTimeout(no,5e3)),J(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`)]);n=r.city||r.locality||n}catch{}
-    try{C.set.city=n;C.set.geo={q:n,lat,lon};save();const ci=tl.querySelector('[data-f=city]');if(ci)ci.value=n;refresh()}finally{btn.textContent='📍 Use my location'}},
-    er=>{btn.textContent='📍 Use my location';alert('Location failed: '+er.message+(er.code==1?'\nAllow it in Settings → Privacy & Security → Location Services → Safari Websites (While Using).':''))},
+    try{C.set.city=n;C.set.geo={q:n,lat,lon};save();const ci=tl.querySelector('[data-f=city]');if(ci)ci.value=n;refresh()}finally{btn.textContent='Use my location'}},
+    er=>{btn.textContent='Use my location';alert('Location failed: '+er.message+(er.code==1?'\nAllow it in Settings → Privacy & Security → Location Services → Safari Websites (While Using).':''))},
     {timeout:15000,maximumAge:6e5})}
   else if(x.closest('.gsi'))return signIn().catch(er=>alert('Sign-in failed: '+er.message));
   else if(x.closest('.bk'))return;
@@ -106,8 +130,6 @@ $('#app').addEventListener('click',e=>{
   save();render()}
  else if(e.target.closest('.uv'))runUsage(true);
  else if(e.target.closest('.ur'))runUsage();
- else if(e.target.closest('.dial')){const k=e.target.closest('.dial').dataset.k;uOpen=uOpen==k?null:k;
-  document.querySelectorAll('.dial').forEach(d=>d.classList.toggle('open',d.dataset.k==uOpen))}
  else if(tl.querySelector('.si'))signIn().then(refresh,e=>alert('Sign-in failed: '+e.message))});
 $('#addT').onclick=()=>{const t=prompt('Tile: '+Object.keys(L).join(', '));if(L.hasOwnProperty(t)){C.pages[idx()].push({t,s:'m'});save();render()}};
 $('#delP').onclick=()=>{const i=idx();if(C.pages.length<2)return alert('Can\'t delete the last page');
@@ -124,9 +146,9 @@ $('#csave').onclick=()=>{
 // long-press to enter edit mode; drag a tile onto another on the same page to reorder (shortcut: no cross-page drag, use ⚙ JSON)
 let lp,drag,o0,lm;
 $('#pages').addEventListener('input',e=>{const k=e.target.dataset.f;if(k){C.set[k]=e.target.type=='checkbox'?e.target.checked:e.target.value;save()}});
-$('#pages').addEventListener('pointerdown',e=>{lm=0;const t=e.target.closest('.tile');if(!t||e.target.closest('.rm,.sz,.bk'))return;
+$('#pages').addEventListener('pointerdown',e=>{lm=0;const t=e.target.closest('.tile');if(e.target.closest('.rm,.sz,.bk'))return;
  if(!document.body.classList.contains('edit')){o0=[e.clientX,e.clientY];lp=setTimeout(()=>{edit(true);lm=1},600);return}
- if(drag)return;drag={t,x:e.clientX,y:e.clientY};t.setPointerCapture(e.pointerId);t.classList.add('drag')});
+ if(drag||!t)return;drag={t,x:e.clientX,y:e.clientY};t.setPointerCapture(e.pointerId);t.classList.add('drag')});
 $('#pages').addEventListener('pointermove',e=>{
  if(lp&&Math.hypot(e.clientX-o0[0],e.clientY-o0[1])>10)clearTimeout(lp);
  if(drag){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>6)drag.m=1;drag.t.style.transform=`translate(${e.clientX-drag.x}px,${e.clientY-drag.y}px)`}});
@@ -148,7 +170,7 @@ $('#tdlg').addEventListener('input',e=>{const k=e.target.dataset.c;if(k){C.theme
 addEventListener('dashbgdone',()=>{try{const v=JSON.parse(document.documentElement.dataset.dashbgres);if(v&&v.t&&v.sites)localStorage.usage=JSON.stringify(v)}catch{}
  document.querySelectorAll('.b[data-t=usage]').forEach(load)});
 function runUsage(visible){if(!C.set.ntfy&&!C.set.uipad)return;localStorage.ul=Date.now(); // persisted: the iPad loop reloads this page
- document.querySelectorAll('.b[data-t=usage] h3').forEach(h=>h.firstChild.textContent='AI usage · checking… ');
+ document.querySelectorAll('.b[data-t=usage]').forEach(b=>{const e=b.querySelector('h3 em');if(e)e.textContent='Checking…';b._h=0});
  if(C.set.uipad){const u='https://claude.ai/settings/usage#dashrun='+encodeURIComponent(C.set.ntfy),d=document.documentElement;
   if(!navigator.standalone){if(+d.dataset.dashus>=11&&!visible)return dispatchEvent(new Event('dashbg'));
    if(d.dataset.dashus){d.dataset.dashtopic=C.set.ntfy||'';return dispatchEvent(new Event('dashrun'))}
@@ -162,11 +184,12 @@ setInterval(()=>{if(!C.set.uauto||(C.set.uipad&&!(+document.documentElement.data
 
 // night dimming + small random drift each minute against burn-in
 const rnd=()=>Math.round(Math.random()*16-8);
-function tick(){const h=new Date().getHours(),{nightFrom:a,nightTo:b}=C.set;
+function tick(){document.querySelectorAll('[data-at]').forEach(e=>e.textContent=rel(+e.dataset.at));
+ const h=+new Date().toLocaleString('en-US',{hour:'2-digit',hourCycle:'h23',timeZone:C.set.tz}),{nightFrom:a,nightTo:b}=C.set;
  document.body.classList.toggle('night',a>b?h>=a||h<b:h>=a&&h<b);
  $('#app').style.transform=`translate(${rnd()}px,${rnd()}px)`}
 const wl=async()=>{try{await navigator.wakeLock?.request('screen')}catch{}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){wl();refresh()}});
-setInterval(()=>document.querySelectorAll('.b[data-t=clock]').forEach(el=>{const h=L.clock();if(el.innerHTML!==h)el.innerHTML=h}),1e3);
+setInterval(tock,1e3);
 setInterval(tick,6e4);setInterval(refresh,3e5);
 render();tick();wl();
