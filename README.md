@@ -4,7 +4,7 @@ iPad StandBy-style dashboard. A static PWA with no build step and no server.
 
 **Tiles:** clock, weather (Open-Meteo, °F), Google Calendar, Gmail unread, ntfy.sh feed.
 **Dock:** configurable hot-key buttons (URL / Shortcut / webhook).
-**Behavior:** swipe between pages. Press and hold to jiggle, then drag to reorder, ✕ to remove, ⤢ to resize. Auto night dim 22:00–06:00. The screen drifts a few px each minute against burn-in.
+**Behavior:** swipe between pages. Tap a tile to see it full screen. Press and hold to edit, then drag to reorder, ✕ to remove, or tap the letter (S, M, L, W) to resize. Night mode turns everything red on black, 22:00–06:00. The screen drifts a few px each minute against burn-in.
 
 ## Deploy (GitHub Pages)
 Settings → Pages → Deploy from branch `main` / root. Private repos need a paid GitHub plan for Pages; otherwise make the repo public (nothing secret is stored in it, since your settings live in the iPad's browser) or use Cloudflare Pages.
@@ -14,12 +14,12 @@ On the iPad: Safari → open the site → Share → Add to Home Screen. Also set
 1. console.cloud.google.com → new project → enable **Gmail API** and **Google Calendar API**.
 2. APIs & Services → OAuth consent screen → External → add yourself as a **Test user**.
 3. Credentials → Create → **OAuth client ID** → Web application → Authorized JavaScript origin: `https://alexunderscorem.github.io` and Authorized redirect URI: `https://alexunderscorem.github.io/standby-dash/` (exact, with trailing slash).
-4. On the iPad: edit mode (long-press) → ⚙ Config → set `set.gid` to the client ID. Tap a Calendar/Mail tile → sign in.
+4. On the iPad: edit mode (long-press) → Config → set `set.gid` to the client ID. Tap a Calendar/Mail tile → sign in.
 Limit: tokens last about 1h, so a Google tile shows "Tap to sign in" again after that. No server means no refresh tokens.
 
-## Other settings (⚙ Config, JSON)
+## Other settings (Config, JSON)
 `set.city` (weather), `set.ntfy` (topic name; anyone who knows it can read it, so pick a long random one), `set.nightFrom`/`nightTo`. Copy this JSON to back up your layout.
-Edit mode: tap a tile or dock button to flip it and edit its settings (city, ntfy topic, Google client ID, button action). 🎨 Theme changes colors live.
+Edit mode: tap a tile or dock button to flip it and edit its settings (city, ntfy topic, Google client ID, button action). Theme changes colors live.
 Hot-key `k`: `url` (e.g. `maps://`), `shortcut` (Shortcut name), `hook` (POSTs to a webhook).
 
 ## AI usage tile (runs on your Windows PC)
