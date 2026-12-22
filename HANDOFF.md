@@ -12,32 +12,49 @@ An iPad "StandBy"-style dashboard built as a **static PWA**: vanilla JS, no buil
 | File | Purpose |
 |---|---|
 | `index.html` | Shell: `#bar` (edit toolbar), `#pages`, `#dots`, `#dock`, `#card` (dock button editor), `#tdlg` (theme), `#dlg` (config JSON). Inline `onerror` shows JS errors on screen in red. |
-| `app.js` | All logic (~170 lines, dense style). Config is in `localStorage.c` (object `C`: `set`, `pages`, `dock`, `theme`). |
-| `style.css` | Theme comes from CSS variables `--bg --tile --text --sub --accent`. |
+| `app.js` | All logic (dense style). Config is in `localStorage.c` (object `C`: `set`, `pages`, `dock`, `theme`). |
+| `style.css` | Theme comes from CSS variables `--bg --tile --text --sub --accent`, plus derived `--line --ctl --on` (see Design system). |
+| `font/` | Hanken Grotesk variable, Latin, 35 KB, self-hosted, with its OFL license. |
 | `dash-usage.user.js` | **Userscripts** (free iOS Safari extension) script, currently **v11**, that reads Claude usage. |
 | `go.html` | "Hop" page used before navigating to claude.ai, plus long-press help links. |
 | `pc-agent/` | Node + Playwright script for the user's Windows PC that reads Claude usage headlessly and posts to ntfy. `test.js` holds parser unit tests (`npm test`). `start-hidden.vbs` is a no-console launcher for Task Scheduler. `profile/` (login cookies) is git-ignored. |
 
 ## Dashboard features (done)
-- **Pages:** swipeable (scroll-snap), page dots, add/delete page (🗑 Page; the last page is protected).
-- **Edit mode:** long-press 600 ms. Tap a tile to **3D-flip** it to its settings. ✕ removes, ⤢ cycles s/m/l, drag reorders within a page. The jiggle animation was removed at the user's request.
+- **Pages:** swipeable (scroll-snap), page dots, add/delete page (the last page is protected).
+- **Edit mode:** long-press 600 ms. Tap a tile to **3D-flip** it to its settings. ✕ removes, the letter button cycles S/M/L/W, drag reorders within a page. The jiggle animation was removed at the user's request.
 - **Tiles** (`L` object in app.js):
   - `clock`: uses the weather location's timezone `C.set.tz`; 24h toggle.
   - `weather`: Open-Meteo, °F, fixed city or "Use my location" (geolocation + BigDataCloud reverse geocode).
   - `cal`, `mail`: Google OAuth **implicit redirect flow** (not a GIS popup, which breaks in Home Screen apps). The token lasts about 1 h, after which the tile shows "Tap to sign in".
   - `feed`: last 24 h of messages from the ntfy topic `C.set.ntfy`.
   - `usage`: Claude dial.
-- **Dock:** hot-key buttons (`url` / `shortcut` → `shortcuts://run-shortcut?name=` / `hook` → POST). Editing is a flip-in card.
-- **Theme dialog:** 5 presets plus color pickers. **Config dialog:** raw JSON for backup/restore.
-- **Night mode** (22:00–06:00 dim) and **burn-in drift** (random ±8 px translate every 60 s).
+- **Tap a tile** (outside edit mode) to see it full screen (`zoom()`, `#zoom`).
+- **Dock:** hot-key buttons (`url` / `shortcut` → `shortcuts://run-shortcut?name=` / `hook` → POST). Editing is a small sheet. Labels show without the emoji; the emoji only shows when a button has no label.
+- **Theme dialog:** 6 presets (Swiss is the default) plus color pickers. **Config dialog:** raw JSON for backup/restore.
+- **Night mode** (22:00–06:00 in the clock's time zone, red tokens) and **burn-in drift** (random ±8 px translate every 60 s).
 - **Wake Lock** when supported.
+
+## Design system: Swiss Grid (shipped 2026-12-22)
+The user picked this over "Ambient" (StandBy clone) and "Telemetry" (mono instrument panel).
+- **Hierarchy:** hero number, then text, then label (`.big`/`.clk`, body, `h3`). Everything scales from `--u: clamp(16px, 2.75vmin, 28px)`.
+- **No boxes:** a 2px rule tops each tile and the clock has none. `--tile` is used only for tile backs, sheets and edit mode.
+- **Colour:** black, white, one grey, one accent (yellow). `--bad` marks usage under 20%, always with the word "Low".
+- **Night:** `body.night` swaps the tokens to solid reds on `#000`. Don't bring back the `filter`; it made the panels glow. The dock stays visible, dimmed, because buttons like Lights are useful at night.
+- **Numbers:** tabular digits everywhere. `fit()` sizes the clock to its tile, so its width depends only on the digit count. `fit()` also hides list rows that would be cut in half.
+- **Grid:** 4 columns (2 on upright phones). Rows spanned: S and M 2, W 3, L 4. Crowded pages scroll vertically instead of squashing.
+- **Phone on its side:** the W clock takes the left half.
+- **Old iPadOS:** no `:has()`, container queries, `color-mix`, `inset` or `dvh`. `mix()` in app.js replaces `color-mix`.
+- **Upgrade:** `C.set.v2` marks a one-time migration (clock L to W, untouched default page and colours to the new ones). Custom layouts and colours are kept.
+- Bump `?v=` on `style.css` and `app.js` in index.html with every visual change.
+
+**Next aesthetic milestone:** check on the real iPad (night brightness, clock weight from across the room, flip smoothness), then tune the red. After that: a richer full-screen weather view (a 12-hour line instead of five numbers), and restyle `go.html` to match.
 
 ## AI usage feature (current state)
 **Claude only.** Gemini and ChatGPT were dropped at the user's request.
 
 Data flow: the usage tile reads the newest of (a) `localStorage.usage` and (b) the last ntfy message on topic `<topic>-usage`. The data shape is `{t, sites:{claude:{h5:{left,reset}, week:{left,reset}} | {err}}}`.
 
-Dial: the outer ring shows 5 h % left (the number is shown); the inner faded ring shows weekly % left. Tap the dial for details. Auto-check every `C.set.urefresh` minutes (default 2, set on the tile's back).
+Dial: the outer ring shows 5 h % left (the number is shown); the inner faded ring shows weekly % left. The tile shows both windows and their reset times at size M and up; size S shows only the dial. Auto-check every `C.set.urefresh` minutes (default 2, set on the tile's back).
 
 Three ways to fetch it:
 1. **Quiet iPad check** (the user's preference): the userscript on the dashboard calls `GM.xmlHttpRequest` → `claude.ai/api/organizations` → `/api/organizations/{uuid}/usage` (`five_hour` / `seven_day` `utilization`, `resets_at`). **Result on the user's iPad: HTTP 403.** Safari doesn't send the claude.ai login with extension requests, or Cloudflare blocks them. It does not work, and a bot check or login is the likely cause.
@@ -65,6 +82,7 @@ Three ways to fetch it:
 
 ## Testing approach used
 There's no device access from the build environment. Tests used Playwright Chromium: serve the repo locally, mock external hosts with `page.route`, simulate Userscripts with an injected `GM` shim (`exposeFunction` for storage and xhr), and emulate the iPad with `devices['iPad Pro 11 landscape']`. Gotchas:
+- ↻ runs the quiet check first since script v11, so tests of the visible loop must call `runUsage(true)`.
 - Burn-in drift makes elements "unstable", so inject `#app{transition:none;transform:none}` in tests.
 - Match URLs by host, because `go.html`'s hash contains "claude".
 

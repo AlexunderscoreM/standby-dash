@@ -97,7 +97,7 @@ function render(){
  dots();refresh()}
 $('#pages').onscroll=dots;
 
-const edit=on=>{document.body.classList.toggle('edit',on);$('#bar').hidden=!on;if(!on){$('#card').hidden=true;document.querySelectorAll('.flipped').forEach(t=>t.classList.remove('flipped'));refresh()}};
+const edit=on=>{document.body.classList.toggle('edit',on);$('#bar').hidden=!on;if(!on){$('#card').hidden=true;document.querySelectorAll('.flipped').forEach(t=>t.classList.remove('flipped'));refresh()}fitAll()};
 function fire(b){if(b.k=='hook')fetch(b.v,{method:'POST',mode:'no-cors'}).catch(()=>{});
  else location.href=b.k=='shortcut'?'shortcuts://run-shortcut?name='+encodeURIComponent(b.v):b.v}
 function editBtn(i){const b=C.dock[i]||{i:'⭐',l:'',k:'url',v:''},c=$('#card');
@@ -108,9 +108,16 @@ function editBtn(i){const b=C.dock[i]||{i:'⭐',l:'',k:'url',v:''},c=$('#card');
  $('#cd').onclick=()=>{if(C.dock[i])C.dock.splice(i,1);done()};
  $('#cx').onclick=()=>c.hidden=true}
 
+// tap a tile to see it full screen; tap again to go back
+function zoom(tl){const z=$('#zoom'),src=tl&&tl.querySelector('.b');z.hidden=!src;if(!src)return z.innerHTML='';
+ z.innerHTML=`<div class="tile l T-${src.dataset.t}"><div class=f><div class=b data-t=${src.dataset.t}></div></div></div><button>Close</button>`;
+ const b=z.querySelector('.b');b.innerHTML=b._h=src._h||'';fit(b);if(!src._h)load(b)}
+addEventListener('keydown',e=>{if(e.key=='Escape')zoom()});
+
 $('#app').addEventListener('click',e=>{
+ if(e.target.closest('#zoom')){const x=e.target;return x.closest('.uv')?runUsage(true):x.closest('.ur')?runUsage():x.closest('.si')?signIn():zoom()}
  const ed=document.body.classList.contains('edit'),tl=e.target.closest('.tile'),bt=e.target.closest('#dock button');
- if(bt)return ed?editBtn(+bt.dataset.k):fire(C.dock[+bt.dataset.k]);
+ if(bt)return ed?editBtn(+bt.dataset.k):(bt.classList.add('hit'),setTimeout(()=>bt.classList.remove('hit'),500),fire(C.dock[+bt.dataset.k]));
  if(!tl)return;
  const a=C.pages[tl.dataset.p],i=+tl.dataset.i;
  if(lm){lm=0;return}
@@ -126,12 +133,15 @@ $('#app').addEventListener('click',e=>{
     {timeout:15000,maximumAge:6e5})}
   else if(x.closest('.gsi'))return signIn().catch(er=>alert('Sign-in failed: '+er.message));
   else if(x.closest('.bk'))return;
-  else return tl.classList.add('flipped');
+  else{tl.classList.add('flipped');setTimeout(()=>tl.querySelector('.bk').scrollIntoView({block:'nearest',inline:'nearest'}),460);return}
   save();render()}
  else if(e.target.closest('.uv'))runUsage(true);
  else if(e.target.closest('.ur'))runUsage();
- else if(tl.querySelector('.si'))signIn().then(refresh,e=>alert('Sign-in failed: '+e.message))});
-$('#addT').onclick=()=>{const t=prompt('Tile: '+Object.keys(L).join(', '));if(L.hasOwnProperty(t)){C.pages[idx()].push({t,s:'m'});save();render()}};
+ else if(tl.querySelector('.si'))signIn().then(refresh,e=>alert('Sign-in failed: '+e.message));
+ else zoom(tl)});
+$('#addT').onclick=()=>{$('#kinds').innerHTML=Object.keys(NAME).map(t=>`<button data-t=${t}>${NAME[t]}</button>`).join('');show($('#adlg'))};
+$('#kinds').onclick=e=>{const t=e.target.dataset.t;if(t){C.pages[idx()].push({t,s:t=='clock'?'w':'m'});save();render();hide($('#adlg'))}};
+$('#acan').onclick=()=>hide($('#adlg'));
 $('#delP').onclick=()=>{const i=idx();if(C.pages.length<2)return alert('Can\'t delete the last page');
  if(C.pages[i].length&&!confirm(`Delete page ${i+1} and its ${C.pages[i].length} tile(s)?`))return;C.pages.splice(i,1);save();render();$('#pages').scrollTo({left:Math.max(0,i-1)*$('#pages').clientWidth})};
 $('#addP').onclick=()=>{C.pages.push([]);save();render();$('#pages').scrollTo({left:1e5})};
