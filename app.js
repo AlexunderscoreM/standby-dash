@@ -1,9 +1,9 @@
 'use strict';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const DEF={set:{city:'New York',ntfy:'',gid:'',nightFrom:22,nightTo:6,uadded:1,ushrunk:1,v2:1,v3:1,v4:1,v5:1},
- pages:[[{t:'clock',s:'w'},{t:'weather',s:'s'},{t:'cal',s:'s'},{t:'usage',s:'m'}],[{t:'mail',s:'m'},{t:'feed',s:'m'}],[{t:'pace',s:'w'},{t:'today',s:'m'},{t:'stats',s:'m'}],[{t:'dome',s:'w'}]],
- dock:[{i:'💡',l:'Lights',k:'shortcut',v:'Lights'},{i:'🎵',l:'Music',k:'spotify',v:''},{i:'🏠',l:'Hook',k:'hook',v:'https://example.com/hook'}]};
+const DEF={set:{city:'New York',ntfy:'',gid:'',nightFrom:22,nightTo:6,uadded:1,ushrunk:1,v2:1,v3:1,v4:1,v5:1,v6:1},
+ pages:[[{t:'clock',s:'w'},{t:'weather',s:'s'},{t:'cal',s:'s'},{t:'usage',s:'m'}],[{t:'mail',s:'l'},{t:'cal',s:'l'}],[{t:'pace',s:'w'},{t:'today',s:'m'},{t:'stats',s:'m'}],[{t:'dome',s:'w'}]],
+ dock:[{i:'🎵',l:'Music',k:'spotify',v:''}]};
 const PRE={Swiss:{bg:'#000000',tile:'#161616',text:'#ffffff',sub:'#949494',accent:'#f5c400'},Dark:{bg:'#000000',tile:'#1c1c1e',text:'#ffffff',sub:'#8e8e93',accent:'#0a84ff'},Midnight:{bg:'#0b1020',tile:'#161d36',text:'#e8ecff',sub:'#8791b8',accent:'#7c9cff'},Forest:{bg:'#06100a',tile:'#10241a',text:'#e6f4ea',sub:'#7fa38c',accent:'#34c759'},Sunset:{bg:'#14080a',tile:'#2a1216',text:'#fff1e6',sub:'#c49a8a',accent:'#ff9f0a'},Light:{bg:'#f2f2f7',tile:'#ffffff',text:'#1c1c1e',sub:'#6e6e73',accent:'#007aff'}};
 let C;try{C=JSON.parse(localStorage.c)}catch{}C=C||JSON.parse(JSON.stringify(DEF));
 if(C.set.uauto==null)C.set.uauto=true;
@@ -18,6 +18,9 @@ if(!C.set.v3){C.set.v3=1;C.pages.push(JSON.parse(JSON.stringify(DEF.pages[2])));
 if(!C.set.v4){C.set.v4=1;C.pages.splice(1,0,[{t:'dome',s:'w'}]);localStorage.c=JSON.stringify(C)}
 // the Music button now opens the Spotify player
 if(!C.set.v5){C.set.v5=1;const b=C.dock.find(b=>/^music/i.test((b.l||'').trim())||/^(music|spotify):/.test(b.v));if(b){b.k='spotify';b.v=''}else C.dock.push({i:'🎵',l:'Music',k:'spotify',v:''});localStorage.c=JSON.stringify(C)}
+// feed tiles become a full calendar, the Lights and Hook buttons go, and Claude checks run on the PC only
+if(!C.set.v6){C.set.v6=1;C.set.uipad=false;C.dock=C.dock.filter(b=>!/^(lights?|hook)$/i.test((b.l||'').trim()));
+ C.pages.forEach(p=>{if(!p.some(t=>t.t=='feed'))return;let done=0;for(let i=0;i<p.length;i++)if(p[i].t=='feed'){if(done++)p.splice(i--,1);else p[i]={t:'cal',s:'l'}}if(p.length==2)p.forEach(t=>{if(t.t=='mail')t.s='l'})});localStorage.c=JSON.stringify(C)}
 // the commits tile was removed: take it out of saved layouts and let the pace tile fill the gap on the Stats page
 if(C.pages.some(p=>p.some(t=>t.t=='code'))){C.pages=C.pages.map(p=>{if(p.map(t=>t.t+t.s).join()=='pacem,todaym,codem,statsm')p[0].s='w';return p.filter(t=>t.t!='code')});delete C.set.repo;localStorage.c=JSON.stringify(C)}
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,p)=>{const y=rgb(b);return `rgb(${rgb(a).map((v,i)=>Math.round(v+(y[i]-v)*p))})`};
@@ -76,6 +79,11 @@ let wetSoon;let fc;const forecast=async s=>{const k=s.geo.lat+','+s.geo.lon;if(!
 const temps=w=>`<div class=big>${Math.round(w.current.temperature_2m)}°</div><p>${Math.round(w.daily.temperature_2m_max[0])}° high, ${Math.round(w.daily.temperature_2m_min[0])}° low</p>`;
 const hours=w=>{const h=w.hourly,hr=t=>{const n=+t.slice(11,13);return C.set.h24?t.slice(11,16):(n%12||12)+(n<12?' AM':' PM')};
  return h?`<div class=hrs>${[2,4,6,8,10].filter(i=>h.time[i]).map(i=>`<div><small>${hr(h.time[i])}</small>${Math.round(h.temperature_2m[i])}°</div>`).join('')}</div>`:''};
+// every calendar ticked in Google Calendar, merged; shared by all calendar tiles for a minute
+let evc;const events=()=>{if(!evc||Date.now()-evc.t>6e4){evc={t:Date.now(),p:(async()=>{const B='https://www.googleapis.com/calendar/v3/',q='/events?'+new URLSearchParams({singleEvents:'true',orderBy:'startTime',maxResults:'40',timeMin:new Date().toISOString(),timeMax:new Date(Date.now()+2592e6).toISOString()});
+  const get=id=>G(B+'calendars/'+encodeURIComponent(id)+q),[main,list]=await Promise.all([get('primary'),G(B+'users/me/calendarList').catch(()=>({}))]);
+  const more=await Promise.all((list.items||[]).filter(c=>c.selected&&!c.primary).map(c=>get(c.id).catch(()=>({})))),seen=new Set();
+  return[main,...more].flatMap(d=>d.items||[]).filter(e=>e.start&&e.status!='cancelled').map(e=>({all:!e.start.dateTime,t:new Date(e.start.dateTime||e.start.date+'T00:00'),n:e.summary||'(no title)'})).filter(e=>{const k=+e.t+e.n;return!seen.has(k)&&seen.add(k)}).sort((a,b)=>a.t-b.t||b.all-a.all).slice(0,40)})()};evc.p.catch(()=>evc=0)}return evc.p};
 const L={
  pace:async()=>{const d=await usage(),c=d&&d.sites.claude||{},h=hist(),e=h[h.length-1],lab='Claude pace';
   if(!e)return head(lab)+'<p>Fills in after your first Claude check.</p>';
@@ -109,14 +117,17 @@ const L={
   return head(wx(c.weather_code),esc(s.city))+`<div class=scene><div class=globe></div><div class=read>${temps(w)}</div><small class=gs></small><small class=osm>Map © OpenStreetMap</small></div>`+hours(w)},
  weather:async()=>{const s=await geo(),w=await forecast(s);
   return head(wx(w.current.weather_code),esc(s.city))+temps(w)+hours(w)},
- cal:async()=>{const d=await G('https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=8&timeMin='+encodeURIComponent(new Date().toISOString()));
-  return head('Next')+(d.items.length?rows(d.items.map(e=>{const all=!e.start.dateTime,t=new Date(e.start.dateTime||e.start.date+'T00:00'),today=t.toDateString()==new Date().toDateString()||t<Date.now();
-   return [all?(today?'Today':t.toLocaleDateString('en-US',{weekday:'short'})):(today?'':t.toLocaleDateString('en-US',{weekday:'short'})+' ')+tm(t),e.summary||'(no title)',all?0:+t]})):'<p>Nothing upcoming</p>')},
- mail:async()=>{const B='https://gmail.googleapis.com/gmail/v1/users/me/';
-  const [lb,ls]=await Promise.all([G(B+'labels/INBOX'),G(B+'messages?labelIds=INBOX&labelIds=UNREAD&maxResults=8')]);
-  const ms=await Promise.all((ls.messages||[]).map(m=>G(`${B}messages/${m.id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From`)));
+ cal:async el=>{const ev=await events(),big=el.closest('.l,.w'),now=Date.now(),day=t=>t.toDateString(),td=day(new Date()),tw=day(new Date(now+864e5)),dt=(t,o)=>t.toLocaleDateString('en-US',o);
+  if(!ev.length)return head('Next')+'<p>Nothing in the next 30 days</p>';
+  if(!big)return head('Next')+rows(ev.slice(0,8).map(e=>{const today=e.t<now||day(e.t)==td;return[e.all?(today?'Today':dt(e.t,{weekday:'short'})):(today?'':dt(e.t,{weekday:'short'})+' ')+tm(e.t),e.n,e.all?0:+e.t]}));
+  let last='';return head('Calendar',ev.length+(ev.length==1?' event':' events')+', next 30 days')+'<div class=ag>'+ev.map((e,i)=>{const t=e.t<now?new Date():e.t,d=day(t),h=d==last?'':`<h4>${d==td?'Today':d==tw?'Tomorrow':dt(t,{weekday:'long'})}<small>${dt(t,{month:'short',day:'numeric'})}</small></h4>`;last=d;
+   return h+`<div class="ev${e.all||e.t>now?'':' on'}"><b>${e.all?'All day':e.t<now?'Now':tm(e.t)}</b><span>${esc(e.n)}</span>${!e.all&&e.t>now&&e.t-now<432e5?`<i data-at=${+e.t}>${rel(+e.t)}</i>`:''}</div>`}).join('')+'</div>'},
+ mail:async el=>{const B='https://gmail.googleapis.com/gmail/v1/users/me/';
+  // Primary tab only: no Promotions, Social, Updates or Forums
+  const ls=await G(B+'messages?maxResults=100&q='+encodeURIComponent('in:inbox category:primary is:unread')),ids=ls.messages||[];
+  const ms=await Promise.all(ids.slice(0,el.closest('.l')?14:8).map(m=>G(`${B}messages/${m.id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From`)));
   const h=(m,n)=>m.payload.headers.find(x=>x.name==n)?.value||'';
-  return head('Unread mail')+`<div class=duo><div class=big>${+lb.messagesUnread||0}</div>${rows(ms.map(m=>[h(m,'From').replace(/<.*/,'').replace(/"/g,''),h(m,'Subject')]))}</div>`},
+  return head('Unread, Primary inbox')+`<div class=duo><div class=big>${ls.nextPageToken?'99+':ids.length}</div>${ids.length?rows(ms.map(m=>[h(m,'From').replace(/<.*/,'').replace(/"/g,''),h(m,'Subject')])):'<p>All caught up</p>'}</div>`},
  feed:async()=>{if(!C.set.ntfy)throw Error('ntfy');
   const t=await(await fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy)+'/json?poll=1&since=24h')).text();
   const ev=t.trim().split('\n').filter(Boolean).map(l=>JSON.parse(l)).filter(e=>e.event=='message').slice(-10).reverse();
@@ -125,9 +136,10 @@ const L={
   const s=d&&d.sites.claude||{},pct=x=>Math.max(0,Math.min(100,+(x&&x.left)||0));
   const ring=(r,x,cls)=>{const c=2*Math.PI*r;return `<circle r=${r} class="trk ${cls}"/>`+(x?`<circle r=${r} class="val ${cls}${pct(x)<20?' low':''}" stroke-dasharray="${c*pct(x)/100} ${c}"/>`:'')};
   const stat=(n,x)=>`<div><small>${n}</small><b>${x?pct(x)+'%':'–'}</b><small>${x?(pct(x)<20?'Low, ':'')+(x.reset?'resets '+esc(String(x.reset).replace(/(\d|resets|in) /g,'$1\u00a0')):''):''}</small></div>`;
-  return head('Claude usage left',d&&d.t?'Checked '+tm(new Date(d.t)):'',(s.bg?'<button class="ur uv">Visible check</button>':'')+'<button class=ur aria-label="Check now">↻</button>')
+  const old=d&&Date.now()-d.t>45*6e4;
+  return head('Claude usage left',d&&d.t?(old?'PC is off, last checked ':'Checked ')+tm(new Date(d.t)):'',(C.set.uipad?'<button class="ur uv">Visible check</button>':'')+'<button class=ur aria-label="Check now">↻</button>')
    +`<div class=use><svg class=dial viewBox="-50 -50 100 100"><g transform="rotate(-90)">${ring(46,s.h5,'o')}${ring(36,s.week,'i')}</g><text dy=".35em">${s.err?'!':s.h5?pct(s.h5)+'<tspan>%</tspan>':'–'}</text></svg>`
-   +(s.err?`<p>${esc(s.err)}</p>`:d?`<div class=st>${stat('5-hour',s.h5)}${stat('Week',s.week)}</div>`:`<p>${C.set.ntfy||C.set.uipad?'No data yet. Tap ↻ to check.':'Hold, tap this tile and set an ntfy topic to start.'}</p>`)+'</div>'}
+   +(s.err?`<p>${esc(s.err)}</p>`:d?`<div class=st>${stat('5-hour',s.h5)}${stat('Week',s.week)}</div>`:`<p>${C.set.ntfy?'Waiting for your PC. Run setup.bat there once and this updates by itself.':'Hold, tap this tile and set an ntfy topic to start.'}</p>`)+'</div>'}
 };
 // put the one 3D canvas in the full-screen view if open, else in the dome tile on the current page
 const domeMount=()=>{const a=[...document.querySelectorAll('#pages .globe')],g=$('#zoom .globe')||a.find(x=>+x.closest('.tile').dataset.p==idx())||a[0];
@@ -145,7 +157,7 @@ const fitAll=()=>document.querySelectorAll('.b').forEach(fit);addEventListener('
 const tock=()=>document.querySelectorAll('.b[data-t=clock]').forEach(load);
 const refresh=()=>document.querySelectorAll('.b').forEach(load);
 
-const FLD={music:[['sid','Spotify client ID']],dome:[['city','City'],['domeR','Area around you (metres, 120 to 800)','num']],weather:[['city','City']],clock:[['h24','24-hour clock','check']],cal:[['gid','Google client ID']],mail:[['gid','Google client ID']],feed:[['ntfy','ntfy topic']],stats:[['ntfy','ntfy topic']],today:[['city','City']],pace:[['ntfy','ntfy topic']],usage:[['ntfy','ntfy topic'],['uauto','Auto-check','check'],['urefresh','Check every (minutes)','num'],['uipad','Check on this iPad (Userscripts) instead of PC','check']]};
+const FLD={music:[['sid','Spotify client ID']],dome:[['city','City'],['domeR','Area around you (metres, 120 to 800)','num']],weather:[['city','City']],clock:[['h24','24-hour clock','check']],cal:[['gid','Google client ID']],mail:[['gid','Google client ID']],feed:[['ntfy','ntfy topic']],stats:[['ntfy','ntfy topic']],today:[['city','City']],pace:[['ntfy','ntfy topic']],usage:[['ntfy','ntfy topic'],['uauto','Auto-check','check'],['urefresh','Check every (minutes)','num'],['uipad','Add a button to check on this iPad (opens Claude)','check']]};
 const back=t=>(FLD[t]||[]).map(([k,l,ty])=>ty=='check'?`<label class=ck><input type=checkbox data-f=${k} ${C.set[k]?'checked':''}> ${l}</label>`:`<label>${l}<input data-f=${k} ${ty=='num'?'type=number min=1 inputmode=numeric':''} value="${esc(C.set[k]||'')}"></label>`).join('')
  +(t=='weather'||t=='today'||t=='dome'?'<button class=loc>Use my location</button>':'')+(t=='cal'||t=='mail'?'<button class=gsi>Sign in to Google</button>':'')+'<button class="ok go">Done</button>';
 const idx=()=>Math.round($('#pages').scrollLeft/$('#pages').clientWidth)||0;
@@ -155,10 +167,10 @@ function render(){
  $('#pages').innerHTML=C.pages.map((p,pi)=>`<section>${p.map((t,i)=>`<div class="tile ${t.s} T-${t.t}" data-p=${pi} data-i=${i}><i class=sz>${t.s.toUpperCase()}</i><i class=rm>✕</i><div class=in><div class=f><div class=b data-t=${t.t}></div></div><div class='f bk'>${back(t.t)}</div></div></div>`).join('')}</section>`).join('');
  $('#dots').innerHTML=C.pages.map(()=>'<b></b>').join('');
  $('#dock').innerHTML=C.dock.map((b,i)=>`<button data-k=${i}>${esc(b.l||b.i)}${b.k=='spotify'?'<span class=np></span>':''}</button>`).join('');np();
- dots();refresh()}
+ dots();refresh();spMain()}
 $('#pages').onscroll=()=>{dots();domeMount()};
 
-const edit=on=>{document.body.classList.toggle('edit',on);$('#bar').hidden=!on;if(!on){$('#card').hidden=true;document.querySelectorAll('.flipped').forEach(t=>t.classList.remove('flipped'));refresh()}fitAll()};
+const edit=on=>{document.body.classList.toggle('edit',on);spMain();$('#bar').hidden=!on;if(!on){$('#card').hidden=true;document.querySelectorAll('.flipped').forEach(t=>t.classList.remove('flipped'));refresh()}fitAll()};
 function fire(b){if(b.k=='spotify')return zoomTo('music');if(b.k=='hook')fetch(b.v,{method:'POST',mode:'no-cors'}).catch(()=>{});
  else location.href=b.k=='shortcut'?'shortcuts://run-shortcut?name='+encodeURIComponent(b.v):b.v}
 function editBtn(i){const b=C.dock[i]||{i:'⭐',l:'',k:'url',v:''},c=$('#card');
@@ -174,7 +186,7 @@ function zoom(tl){const src=tl&&tl.querySelector('.b');if(src)return zoomTo(src.
  $('#zoom').hidden=true;$('#zoom').innerHTML='';domeMount()}
 function zoomTo(ty,src={}){const z=$('#zoom');z.hidden=false;
  z.innerHTML=`<div class="tile l T-${ty}"><div class=f><div class=b data-t=${ty}></div></div></div><button>Close</button>`;
- const b=z.querySelector('.b');if(ty=='dome'||ty=='music'){if(ty=='music')spPoll();return load(b)}b.innerHTML=b._h=src._h||'';fit(b);if(!src._h)load(b)}
+ const b=z.querySelector('.b');if(ty=='dome'||ty=='music'){if(ty=='music')spPoll();return load(b)}b.innerHTML=b._h=src._h||'';fit(b);if(!src._h||ty=='cal'||ty=='mail')load(b)}
 // drag to turn the dome in the full-screen view
 {let x0=null,mv=0;const z=$('#zoom');z.addEventListener('pointerdown',e=>{mv=0;x0=e.target.closest('.scene')?e.clientX:null});
  z.addEventListener('pointermove',e=>{if(x0==null)return;const d=e.clientX-x0;if(mv||Math.abs(d)>6){mv=1;Dome.turn(d);x0=e.clientX}});
@@ -182,7 +194,7 @@ function zoomTo(ty,src={}){const z=$('#zoom');z.hidden=false;
 addEventListener('keydown',e=>{if(e.key=='Escape')zoom()});
 
 $('#app').addEventListener('click',e=>{
- if(e.target.closest('#zoom')){const x=e.target;if(x.closest('.ctl,.spset,.spo'))return spTap(x);return x.closest('.uv')?runUsage(true):x.closest('.ur')?runUsage():x.closest('.si')?signIn():zoom()}
+ if(e.target.closest('#zoom')){const x=e.target;if(x.closest('.ctl,.spset,.spo,.bar'))return spTap(x);return x.closest('.uv')?runUsage(true):x.closest('.ur')?runUsage():x.closest('.si')?signIn():zoom()}
  const ed=document.body.classList.contains('edit'),tl=e.target.closest('.tile'),bt=e.target.closest('#dock button');
  if(bt)return ed?editBtn(+bt.dataset.k):(bt.classList.add('hit'),setTimeout(()=>bt.classList.remove('hit'),500),fire(C.dock[+bt.dataset.k]));
  if(!tl)return;
@@ -202,7 +214,7 @@ $('#app').addEventListener('click',e=>{
   else if(x.closest('.bk'))return;
   else{tl.classList.add('flipped');setTimeout(()=>tl.querySelector('.bk').scrollIntoView({block:'nearest',inline:'nearest'}),460);return}
   save();render()}
- else if(e.target.closest('.ctl,.spo'))spTap(e.target);
+ else if(e.target.closest('.ctl,.spo,.bar'))spTap(e.target);
  else if(e.target.closest('.uv'))runUsage(true);
  else if(e.target.closest('.ur'))runUsage();
  else if(tl.querySelector('.si'))signIn().then(refresh,e=>alert('Sign-in failed: '+e.message));
@@ -224,7 +236,7 @@ $('#csave').onclick=()=>{
 // long-press to enter edit mode; drag a tile onto another on the same page to reorder (shortcut: no cross-page drag, use ⚙ JSON)
 let lp,drag,o0,lm;
 $('#pages').addEventListener('input',e=>{const k=e.target.dataset.f;if(k){C.set[k]=e.target.type=='checkbox'?e.target.checked:e.target.value;save()}});
-$('#pages').addEventListener('pointerdown',e=>{lm=0;const t=e.target.closest('.tile');if(e.target.closest('.rm,.sz,.bk'))return;
+$('#pages').addEventListener('pointerdown',e=>{lm=0;const t=e.target.closest('.tile');if(e.target.closest('.rm,.sz,.bk,.bar,.ctl'))return;
  if(!document.body.classList.contains('edit')){o0=[e.clientX,e.clientY];lp=setTimeout(()=>{edit(true);lm=1},600);return}
  if(drag||!t)return;drag={t,x:e.clientX,y:e.clientY};t.setPointerCapture(e.pointerId);t.classList.add('drag')});
 $('#pages').addEventListener('pointermove',e=>{
@@ -244,22 +256,20 @@ $('#thm').onclick=()=>{themeUI();show($('#tdlg'))};
 $('#tdlg').addEventListener('click',e=>{const n=e.target.dataset.n;if(n){C.theme={...PRE[n]};applyTheme();save();themeUI()}});
 $('#tdlg').addEventListener('input',e=>{const k=e.target.dataset.c;if(k){C.theme[k]=e.target.value;applyTheme();save()}});
 
-// AI usage: ask for a fresh check (PC agent via ntfy, or this iPad's Safari loop), then re-read results
+// Claude usage: the PC helper checks in the background and posts to ntfy; this page only reads the results. Nothing here leaves the
+// dashboard unless "Visible check" is tapped (Claude answers 403 to hidden checks from the iPad, so that one has to open Claude)
 const uload=()=>document.querySelectorAll('.b[data-t=usage],.b[data-t=pace]').forEach(load);
-addEventListener('dashbgdone',()=>{try{const v=JSON.parse(document.documentElement.dataset.dashbgres);if(v&&v.t&&v.sites)localStorage.usage=JSON.stringify(v)}catch{}
- uload()});
-function runUsage(visible){if(!C.set.ntfy&&!C.set.uipad)return;localStorage.ul=Date.now(); // persisted: the iPad loop reloads this page
- document.querySelectorAll('.b[data-t=usage]').forEach(b=>{const e=b.querySelector('h3 em');if(e)e.textContent='Checking…';b._h=0});
- if(C.set.uipad){const u='https://claude.ai/settings/usage#dashrun='+encodeURIComponent(C.set.ntfy),d=document.documentElement;
-  if(!navigator.standalone){if(+d.dataset.dashus>=11&&!visible)return dispatchEvent(new Event('dashbg'));
-   if(d.dataset.dashus){d.dataset.dashtopic=C.set.ntfy||'';return dispatchEvent(new Event('dashrun'))}
-   return alert('The Dash AI usage script is not running in this Safari tab.\n\n1. Reinstall it from '+location.origin+location.pathname+'dash-usage.user.js (puzzle icon → Userscripts → Install, version 11).\n2. Settings → Apps → Safari → Extensions → Userscripts: allow on alexunderscorem.github.io and claude.ai.\n3. Reload this page and tap ↻ again.')}
-  // Safari extensions don't run inside Home Screen apps; x-safari- opens real Safari on iPadOS 17+ only
-  location.href='x-safari-'+u;setTimeout(()=>{if(!document.hidden)alert('Checking on the iPad needs Safari. Open the dashboard in a Safari tab:\n'+location.origin+location.pathname+'\nthen tap ↻ there.')},2500)}
- else{fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-run'),{method:'POST',body:'run'}).catch(()=>{});
-  [25e3,6e4].forEach(t=>setTimeout(uload,t))}}
-setInterval(()=>{if(!C.set.uauto||(C.set.uipad&&!(+document.documentElement.dataset.dashus>=11))||document.hidden||document.body.classList.contains('edit')||!document.querySelector('.b[data-t=usage]'))return;
- if(Date.now()-(+localStorage.ul||0)>=Math.max(1,+C.set.urefresh||2)*6e4){if(C.set.uipad)runUsage();else{localStorage.ul=Date.now();uload()}}},15e3); // PC mode: the PC checks by itself, so only re-read its results
+function runUsage(visible){
+ if(!visible){if(!C.set.ntfy)return;localStorage.ul=Date.now();
+  document.querySelectorAll('.b[data-t=usage]').forEach(b=>{const e=b.querySelector('h3 em');if(e)e.textContent='Checking…';b._h=0});
+  fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-run'),{method:'POST',body:'run'}).catch(()=>{});return[25e3,6e4].forEach(t=>setTimeout(uload,t))}
+ const u='https://claude.ai/settings/usage#dashrun='+encodeURIComponent(C.set.ntfy||''),d=document.documentElement;
+ if(!navigator.standalone){if(d.dataset.dashus){d.dataset.dashtopic=C.set.ntfy||'';return dispatchEvent(new Event('dashrun'))}
+  return alert('The Dash AI usage script is not running in this Safari tab.\n\n1. Reinstall it from '+location.origin+location.pathname+'dash-usage.user.js (puzzle icon → Userscripts → Install, version 11).\n2. Settings → Apps → Safari → Extensions → Userscripts: allow on alexunderscorem.github.io and claude.ai.\n3. Reload this page and try again.')}
+ // Safari extensions don't run inside Home Screen apps; x-safari- opens real Safari on iPadOS 17+ only
+ location.href='x-safari-'+u;setTimeout(()=>{if(!document.hidden)alert('Checking on the iPad needs Safari. Open the dashboard in a Safari tab:\n'+location.origin+location.pathname+'\nthen tap Visible check there.')},2500)}
+setInterval(()=>{if(!C.set.uauto||document.hidden||document.body.classList.contains('edit')||!document.querySelector('.b[data-t=usage]'))return;
+ if(Date.now()-(+localStorage.ul||0)>=Math.max(1,+C.set.urefresh||2)*6e4){localStorage.ul=Date.now();uload()}},15e3);
 
 // Spotify: sign-in with PKCE (no secret, no server). Token in localStorage.sp {t: access, e: expiry, r: refresh}; never part of the config backup
 let sp=null,now,spErr='',spN=0,spT=0,spJob;try{sp=JSON.parse(localStorage.sp)}catch{}
@@ -286,22 +296,32 @@ async function spPoll(){if(!sp||!C.set.sid)return spShow();const n=++spN;spT=Dat
  catch(e){if(n!=spN)return;spErr=e instanceof TypeError?'Can\'t reach Spotify, trying again':e.message}
  spShow()}
 const spPos=()=>Math.min(now.len,now.pos+(now.on?Date.now()-now.at:0)),ms=t=>{t=Math.floor(t/1e3);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
-const spShow=()=>{document.querySelectorAll('.b[data-t=music]').forEach(b=>{if(!b.contains(document.activeElement)||document.activeElement.tagName!='INPUT')load(b).then(spBar)});np()};
+const spShow=()=>{document.querySelectorAll('.b[data-t=music]').forEach(b=>{if(!b.contains($('#sid'))||document.activeElement!=$('#sid'))load(b).then(spBar)});np();spMain()};
 function np(){document.querySelectorAll('.np').forEach(e=>e.textContent=sp&&now&&now.on?now.name+(now.by?', '+now.by:''):'')}
-function spBar(){if(!now)return;const p=spPos();document.querySelectorAll('.bar i').forEach(e=>e.style.width=(now.len?p/now.len*100:0)+'%');document.querySelectorAll('.pos').forEach(e=>e.textContent=ms(p))}
+let spDrag=0;const spFill=(e,p)=>e.style.setProperty('--p',(now&&now.len?p/now.len*100:0)+'%');
+function spBar(){if(!now||spDrag)return;const p=spPos();document.querySelectorAll('.bar').forEach(e=>{e.value=p;spFill(e,p)});document.querySelectorAll('.pos').forEach(e=>e.textContent=ms(p))}
 const IC={previous:'M6 5h2v14H6zM19 5v14L9 12z',next:'M16 5h2v14h-2zM5 5v14l10-7z',play:'M7 4v16l13-8z',pause:'M6 4h4v16H6zM14 4h4v16h-4z'};
 const spBtn=(k,l)=>`<button data-sp=${k} aria-label="${l}"><svg viewBox="0 0 24 24"><path d="${IC[k]}"/></svg></button>`;
 L.music=async el=>{
  if(!sp||!C.set.sid)return head('Spotify')+(!el.closest('#zoom')?'<p>Tap to connect Spotify</p>':`<div class=spset><p class=si>Connect Spotify</p><p>1. At developer.spotify.com/dashboard, create an app and choose Web API.</p><p>2. Add this redirect address to it:</p><p class=uri>${esc(SPU)}</p><p>3. Paste the app's client ID here.</p><input id=sid aria-label="Spotify client ID" placeholder="Client ID" autocomplete=off autocapitalize=off spellcheck=false value="${esc(C.set.sid||'')}"><button class=go data-sp=connect>Connect</button>${spErr?`<p class=er>${esc(spErr)}</p>`:''}</div>`);
  const er=spErr?`<p class=er>${esc(spErr)}</p>`:'',open=u=>`<a class=spo href="${esc(u)}">Open Spotify</a>`;
  if(!now)return head('Spotify')+(now===null?'<div class=mid>Nothing playing</div><p>Start a song on any device and it shows up here.</p>':spErr?'':'<p>Connecting…</p>')+er+open('spotify:');
- return head('Spotify',esc(now.dev))+`<div class=mus><div class=cov>${now.img?`<img src="${esc(now.img)}" alt="">`:''}</div><div class=inf><div class=ti>${esc(now.name)}</div><p class=by>${esc(now.by)}</p>${er}<div class=bar><i></i></div><div class=tms><span class=pos></span><span>${now.len?ms(now.len):''}</span></div><div class=ctl>${spBtn('previous','Previous')+(now.on?spBtn('pause','Pause'):spBtn('play','Play'))+spBtn('next','Next')}</div>${open(now.uri)}</div></div>`};
+ return head('Spotify',esc(now.dev))+`<div class=mus><div class=cov>${now.img?`<img src="${esc(now.img)}" alt="">`:''}</div><div class=inf><div class=ti>${esc(now.name)}</div><p class=by>${esc(now.by)}</p>${er}<input type=range class=bar aria-label="Position in song" min=0 step=1000 max=${now.len||1} ${now.len?'':'disabled'}><div class=tms><span class=pos></span><span>${now.len?ms(now.len):''}</span></div><div class=ctl>${spBtn('previous','Previous')+(now.on?spBtn('pause','Pause'):spBtn('play','Play'))+spBtn('next','Next')}</div>${open(now.uri)}</div></div>`};
 async function spTap(x){const b=x.closest('[data-sp]'),k=b&&b.dataset.sp;if(!k)return;
  if(k=='connect'){const v=$('#sid').value.trim();if(!/^[0-9a-z]{32}$/i.test(v)){spErr='That doesn\'t look like a client ID. It has 32 letters and numbers.';document.activeElement.blur();C.set.sid=v;return spShow()}C.set.sid=v;save();return spSignIn()}
  const n=++spN;spErr='';if(k=='play'||k=='pause'){now.pos=spPos();now.at=Date.now();now.on=k=='play';spShow()}
  try{await spApi('/'+k,k=='play'||k=='pause'?'PUT':'POST');setTimeout(()=>n==spN&&spPoll(),500)}
  catch(e){const m=e instanceof TypeError?'Can\'t reach Spotify':e.message;await spPoll();spErr=m;spShow()}}
-setInterval(()=>{if(document.hidden||!sp)return;spBar();if(now&&now.on&&now.len&&spPos()>=now.len&&spT-Date.now()>1500&&spT-Date.now()<16e3)spT=Date.now()+1500;if(Date.now()>=spT)spPoll()},1e3);
+// drag the bar to move through the song
+$('#app').addEventListener('input',e=>{if(!e.target.matches('.bar')||!now)return;spDrag=1;spFill(e.target,+e.target.value);document.querySelectorAll('.pos').forEach(x=>x.textContent=ms(+e.target.value))});
+$('#app').addEventListener('change',async e=>{if(!e.target.matches('.bar')||!now)return;const v=+e.target.value,n=++spN;spDrag=0;e.target.blur();now.pos=v;now.at=Date.now();spErr='';spBar();
+ try{await spApi('/seek?position_ms='+v,'PUT');setTimeout(()=>n==spN&&spPoll(),700)}catch(x){await spPoll();spErr=x instanceof TypeError?'Can\'t reach Spotify':x.message;spShow()}});
+// while music plays, the first page makes room for it at the top right; it goes 5 minutes after pausing. Never saved to the layout
+let spOn=0;function spMain(){const s=$('#pages section');if(!s)return;if(sp&&now&&now.on)spOn=Date.now();
+ const want=sp&&now&&Date.now()-spOn<3e5&&!document.body.classList.contains('edit')&&!s.querySelector('.tile:not(.dyn) .b[data-t=music]'),d=s.querySelector('.dyn');if(!!want==!!d)return;
+ if(d)d.remove();else{const e=document.createElement('div'),c=s.querySelector('.T-clock');e.className='tile m T-music dyn';e.innerHTML='<div class=in><div class=f><div class=b data-t=music></div></div></div>';c?c.after(e):s.prepend(e);load(e.querySelector('.b')).then(spBar)}
+ s.classList.toggle('play',!!want);fitAll()}
+setInterval(()=>{if(document.hidden||!sp)return;spBar();spMain();if(now&&now.on&&now.len&&spPos()>=now.len&&spT-Date.now()>1500&&spT-Date.now()<16e3)spT=Date.now()+1500;if(Date.now()>=spT)spPoll()},1e3);
 // back from Spotify's sign-in page
 {const q=new URLSearchParams(location.search);let s={};try{s=JSON.parse(localStorage.ss)||{}}catch{}
  if(q.get('state')&&(q.get('code')||q.get('error'))){history.replaceState(null,'',location.pathname);

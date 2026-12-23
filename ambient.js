@@ -49,7 +49,7 @@ function draw(){const am=B.classList.contains('amb'),on=!document.hidden&&(am||(
 const seen={};let boot=Date.now();
 function matters(b){const t=b.dataset.t,x=b.textContent,now_=Date.now();
  if(b.querySelector('.si')||/Hold, (then )?tap|Couldn't load|Tap to connect/.test(x))return[-1];
- if(t=='cal'){const e=[...b.querySelectorAll('.r [data-at]')].map(e=>[+e.dataset.at,e]).filter(e=>e[0]>now_).sort((a,b)=>a[0]-b[0])[0],m=e&&Math.ceil((e[0]-now_)/6e4);
+ if(t=='cal'){const e=[...b.querySelectorAll('[data-at]')].map(e=>[+e.dataset.at,e]).filter(e=>e[0]>now_).sort((a,b)=>a[0]-b[0])[0],m=e&&Math.ceil((e[0]-now_)/6e4);
   if(m<=60)return[m<=15?6:3,`${e[1].parentNode.querySelector('span').textContent} in ${m} min`]}
  if(t=='mail'||t=='feed'){const r=b.querySelector('.r span'),v=r?r.textContent:'';if(!seen[t])seen[t]={v,at:0};else if(v&&seen[t].v!=v)seen[t]={v,at:now_};
   if(now_-seen[t].at<18e5)return[3,t=='mail'?'New mail':'New in your feed']}

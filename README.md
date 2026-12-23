@@ -29,7 +29,7 @@ The **Music** button shows what's playing and controls it. It needs your own fre
 2. Add your dashboard's address as the redirect URI, exactly as the Music screen shows it (including the last `/`).
 3. Copy the client ID, tap **Music** on the dashboard, paste it and tap **Connect**. You never need the client secret.
 
-Sign in once on each device; Spotify asks again after 6 months. Playback has to be started in Spotify first.
+Sign in once on each device; Spotify asks again after 6 months. Playback has to be started in Spotify first. While a song plays, it also appears at the top right of the first page; drag the bar to move through it.
 
 ## My stats (numbers from your iPhone or iPad)
 The **My stats** tile shows any number you send to your ntfy topic with `-stats` on the end. Write the message as a name, a number and an optional unit: `iPhone battery 82%`, `Steps 6412`, `Sleep 7.2 hr`.
@@ -62,6 +62,6 @@ Uses the free **Userscripts** Safari extension (App Store, open source) and the 
 2. Settings → Apps → Safari → Extensions → Userscripts → On. Set claude.ai to **Allow**.
 3. In Safari open `https://alexunderscorem.github.io/standby-dash/dash-usage.user.js`. Tap the **aA**/puzzle icon → Userscripts → **Install**.
 4. In Safari, log in to claude.ai once.
-5. On the dashboard, flip the **usage** tile (edit mode) and tick **Check on this iPad**. Tap the tile: Safari visits each usage page (about 10–40 s), then returns to the dashboard.
-Checks are quiet (no page change) when Safari sends your Claude login with background requests; if not, the tile shows why and a **Visible check** button runs the page-by-page way. Best used with the dashboard open in a Safari tab. From the Home Screen app it hands off to Safari and finishes there.
+5. On the dashboard, flip the **usage** tile (edit mode) and tick **Add a button to check on this iPad**. Tap **Visible check** on the tile: Safari opens Claude (about 10–40 s), then returns to the dashboard.
+This always shows Claude briefly, because Claude refuses hidden checks from the iPad. For checks you never see, use the PC helper above. From the Home Screen app it hands off to Safari and finishes there.
 Optional auto-refresh: Shortcuts → Automation → Time of Day → Open URL `https://claude.ai/settings/usage#dashrun=YOURTOPIC` → Run Immediately.

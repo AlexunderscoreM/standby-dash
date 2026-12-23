@@ -89,19 +89,29 @@ h3 button{margin:-14px 0;padding:0 .2em;background:none;color:var(--text);font-w
 #amt .at{font-size:22vmin;font-weight:700;line-height:.9;letter-spacing:-.04em}#amt p{margin:.5em 0 0;font-size:1.25em}
 #amt.s0{top:14%;left:9%}#amt.s1{bottom:14%;right:9%;text-align:right}#amt.s2{top:14%;right:9%;text-align:right}#amt.s3{bottom:14%;left:9%}#amt.s4{top:40%;left:9%}#amt.s5{top:40%;right:9%;text-align:right}
 
+/* Calendar agenda */
+.ag{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.ag::-webkit-scrollbar{display:none}
+.ag h4{display:flex;gap:.6em;align-items:baseline;margin:.7em 0 .15em;font-size:1.05em;font-weight:700}.ag h4 small{color:var(--sub);font-weight:400;font-size:.83em}
+.ev{display:flex;gap:.7em;align-items:baseline;padding:.2em 0;white-space:nowrap}.ev b{flex:none;width:5.2em;font-weight:400;color:var(--sub)}.ev span{min-width:0;overflow:hidden;text-overflow:ellipsis}.ev i{margin-left:auto;flex:none;font-style:normal;font-size:.9em;color:var(--sub)}.ev.on b{color:var(--accent)}
+
 /* Spotify */
 .mus{flex:1;min-height:0;display:flex;gap:1.4em;align-items:center}.cov{position:relative;flex:none;width:9em;height:9em;background:var(--ctl);border-radius:4px;overflow:hidden}.cov img{display:block;width:100%;height:100%;object-fit:contain}
 .inf{flex:1;min-width:0}.ti{font-size:1.6em;font-weight:700;line-height:1.1;letter-spacing:-.02em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.inf .by{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bar{height:3px;margin-top:.8em;background:var(--line)}.bar i{display:block;height:100%;width:0;background:var(--accent)}.tms{display:flex;justify-content:space-between;color:var(--sub);font-size:.8em;margin-top:.3em}
+input.bar{-webkit-appearance:none;appearance:none;display:block;width:100%;height:32px;margin:0;padding:0;border:0;border-radius:0;touch-action:none;background:linear-gradient(to right,var(--accent) var(--p,0%),var(--line) var(--p,0%)) center/100% 3px no-repeat}
+.bar::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent)}.bar::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--accent)}.tms{display:flex;justify-content:space-between;color:var(--sub);font-size:.8em;margin-top:-.3em}
 .ctl{display:flex;gap:.4em;margin-left:-14px}.ctl button{width:56px;height:56px;padding:14px;background:none;color:var(--text)}.ctl svg{display:block;width:28px;height:28px;fill:currentColor}.ctl button:active{color:var(--accent)}
-.spo{display:inline-block;padding:12px 0;color:var(--sub);text-decoration:none}.b p.er{color:var(--bad)}.s .cov,.s .tms,.s .spo{display:none}section .ti{-webkit-line-clamp:1;font-size:1.35em}section .cov{width:7em;height:7em}section .m .spo,section .m .tms{display:none}section .bar{margin-top:.5em}
+.spo{display:inline-block;padding:12px 0;color:var(--sub);text-decoration:none}.b p.er{color:var(--bad)}.s .cov,.s .tms,.s .spo{display:none}section .ti{-webkit-line-clamp:1;font-size:1.35em}section .cov{width:7em;height:7em}section .m .spo,section .m .tms{display:none}
 .spset{min-height:0;max-width:30em;font-size:.85em;overflow:auto}.spset .uri{color:var(--text);word-break:break-all;-webkit-user-select:text;user-select:text}.spset input{display:block;width:100%;margin:.6em 0;font-size:16px}
 #zoom .mus{gap:2.4em}#zoom .cov{width:min(44vw,58vh);height:min(44vw,58vh)}#zoom .ti{font-size:2.4em}#zoom .ctl{margin-left:-20px}#zoom .ctl button{width:84px;height:84px;padding:20px}#zoom .ctl svg{width:44px;height:44px}
 .night .cov img{filter:grayscale(1) brightness(.6)}.night .cov::after{content:'';position:absolute;top:0;right:0;bottom:0;left:0;background:#f00;mix-blend-mode:multiply}
+/* first page while music plays: clock left, music top right */
+@media(min-width:601px){section.play .dyn .tms{display:flex}section.play .dyn .ti{font-size:1.5em;-webkit-line-clamp:2}section.play .dyn{grid-column:-3/-1;grid-row:1/span 3}section.play .dyn .cov{width:10.5em;height:10.5em}section.play .T-clock.w{grid-column:span 2}section.play .T-clock.w h3.cols{display:flex;gap:.7em}section.play .T-clock.w h3.cols em{margin-left:auto}}
+@media(min-width:601px) and (orientation:portrait){section.play .dyn .mus{flex-direction:column;align-items:stretch;justify-content:center;gap:.6em}section.play .dyn .inf{flex:none}section.play .dyn .cov{width:8em;height:8em}section.play .T-clock h3 span:nth-child(3){display:none}section .m .use{gap:.8em}section .m .st{gap:.5em}}
+@media(max-height:450px){section.play .dyn{grid-row:1/span 4}section.play .dyn .tms{display:none}section.play .dyn .ti{font-size:1.2em;-webkit-line-clamp:1}section.play .dyn .mus{gap:1em}section.play .dyn .cov{display:block;width:6.5em;height:6.5em}}
 #dock .np{margin-left:.6em;color:var(--sub);font-weight:400}.edit .np{display:none}
 @media(orientation:portrait) and (max-width:600px){#zoom .mus{flex-direction:column;align-items:stretch;justify-content:center;gap:1.4em}#zoom .inf{flex:none}#zoom .cov{width:min(72vw,34vh);height:min(72vw,34vh)}#zoom .ctl button{width:72px;height:64px;padding:12px 16px}#zoom .ctl svg{width:40px;height:40px}#zoom .ctl{margin-left:-16px}#zoom .ti{font-size:1.8em}}
-@media(max-width:600px){section .cov{width:5em;height:5em}section .mus{gap:1em}section .spo,section .tms{display:none}}
-@media(max-height:450px){section .cov,section .spo,section .tms{display:none}#zoom .ctl{margin-left:-14px}#zoom .ctl button{width:56px;height:56px;padding:14px}#zoom .ctl svg{width:28px;height:28px}#zoom .ti{font-size:1.4em;-webkit-line-clamp:1}#zoom .ctl button{height:48px;padding:10px 14px}#zoom .cov{width:48vh;height:48vh}#zoom .mus .bar{margin-top:.3em}#zoom .spset p{margin:.1em 0}#zoom .spo{padding:4px 0}}
+@media(max-width:600px){section .cov{width:5em;height:5em}section .ctl button{height:44px;padding:8px 14px}section .ti{font-size:1.2em}section .mus{gap:1em}section .spo,section .tms{display:none}}
+@media(max-height:450px){section .cov,section .spo,section .tms{display:none}#zoom .ctl{margin-left:-14px}#zoom .ctl button{width:56px;height:56px;padding:14px}#zoom .ctl svg{width:28px;height:28px}#zoom .ti{font-size:1.4em;-webkit-line-clamp:1}#zoom .ctl button{height:48px;padding:10px 14px}#zoom .cov{width:48vh;height:48vh}#zoom .spset p{margin:.1em 0}#zoom .spo{padding:4px 0}}
 
 /* Weather dome */
 .scene{flex:1;min-height:0;position:relative}.globe,.globecv{position:absolute;top:0;left:0;width:100%;height:100%}
