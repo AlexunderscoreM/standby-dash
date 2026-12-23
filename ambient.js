@@ -71,7 +71,7 @@ function stops(){const o=[];let best=[0,''];
 
 // --- idle rotation ---
 let last=+sessionStorage.lt||Date.now(),idle=false,at=0,when={},on='',busyT=0,eat=0,spot=0,sc=-1;
-const busy=()=>B.classList.contains('edit')||!!$('dialog[open]')||!$('#card').hidden||!!$('.flipped')||!!$('#zoom .spset')||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName);
+const busy=()=>B.classList.contains('edit')||!!$('dialog[open]')||!$('#card').hidden||!$('#bp').hidden||!!$('.flipped')||!!$('#zoom .spset')||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName);
 function next(){const{o,line}=stops(),n=Date.now(),c=o.filter(x=>x.k!=on);at=n;if(!c.length)return;
  c.forEach(x=>x.v=x.w*(n-(when[x.k]||n-6e4*5)));const x=c.sort((a,b)=>b.v-a.v)[0];go(x,line)}
 function go(x,line){on=x.k;when[on]=Date.now();B.classList.add('sw');clearTimeout(busyT);busyT=setTimeout(()=>{
@@ -87,7 +87,7 @@ function wake(e){last=Date.now();try{sessionStorage.lt=last}catch{}if(!idle)retu
  // the touch that wakes the ambient screen, or lands on the hidden buttons, does nothing else
  if(B.classList.contains('amb')||B.classList.contains('sw')||(e&&e.clientY>=$('#dock').getBoundingClientRect().top))eat=Date.now();
  idle=false;clearTimeout(busyT);B.classList.remove('idle','amb','sw')}
-addEventListener('pointerdown',wake,true);addEventListener('keydown',wake,true);
+addEventListener('pointerdown',wake,true);let mx,my;addEventListener('pointermove',e=>{if(e.pointerType!='mouse')return;const m=mx!=null&&Math.hypot(e.clientX-mx,e.clientY-my)>2;if(m||mx==null){mx=e.clientX;my=e.clientY}if(m){wake();eat=0}},true);addEventListener('keydown',wake,true);
 addEventListener('click',e=>{if(Date.now()-eat<800){eat=0;e.stopPropagation();e.preventDefault()}},true);
 
 // --- burn-in: everything glides along a slow, never-repeating path that covers most of the margin ---

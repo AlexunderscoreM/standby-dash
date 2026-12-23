@@ -13,6 +13,9 @@ An iPad "StandBy"-style dashboard built as a **static PWA**: vanilla JS, no buil
 |---|---|
 | `index.html` | Shell: `#bar` (edit toolbar), `#pages`, `#dots`, `#dock`, `#card` (dock button editor), `#tdlg` (theme), `#dlg` (config JSON). Inline `onerror` shows JS errors on screen in red. |
 | `motion.js` | Animations. Loads after `app.js`, before `ambient.js`; wraps `swap`, `zoom`, `zoomTo`, `render`, `spMain`. Skips everything for reduced motion and ambient mode. |
+| `detail.js` | Full-screen Claude (`cu`) and weather (`wd`) history. Loads after `app.js`. |
+| `beat.js` | Beat equalizer and delay ruler. A clock, not a listener: tempo from ReccoBeats or tapping, position from Spotify, one delay per song (`localStorage.bt`). |
+| `near.js` | Cursor proximity outlines (mouse/trackpad only). |
 | `ambient.js` | Moving background, idle page rotation, burn-in drift. Loads after `app.js` and uses its globals. |
 | `app.js` | All logic (dense style). Config is in `localStorage.c` (object `C`: `set`, `pages`, `dock`, `theme`). |
 | `style.css` | Theme comes from CSS variables `--bg --tile --text --sub --accent`, plus derived `--line --ctl --on` (see Design system). |
@@ -54,7 +57,10 @@ An iPad "StandBy"-style dashboard built as a **static PWA**: vanilla JS, no buil
 - **Claude checks are background only (user request):** the Chrome extension is the only automatic source. ↻ posts to `-run`; nothing navigates away unless the user turns on `uipad` and taps **Visible check**. Hidden checks from the iPad get 403 from Claude, so that path was removed from the dashboard. A result older than 45 minutes shows "PC not checking".
 - **Mail** shows unread Primary-tab messages only (`in:inbox category:primary is:unread`). **Calendar** merges every calendar ticked in Google Calendar; S and M sizes show the next events, L and W show a scrolling 30-day agenda (up to 40). `C.set.v6` replaced feed tiles with a calendar, removed the Lights and Hook buttons and turned `uipad` off. The Feed tile can still be added.
 - **Email reader**: rows in the L/W mail tile open `zoomTo('msg')`. `mailHtml()` rebuilds the message as escaped text with http(s)/mailto links only: no scripts, styles or remote images. Messages stay in memory only.
-- **Usage refresh is live**: the dashboard keeps an EventSource on `<topic>-usage`; the extension (1.1+) keeps a WebSocket on `<topic>-run`, pinged every 20 s so Chrome keeps the worker alive. The 1-minute alarm is the fallback. `run` in `app.js` drives "Checking…" and the no-answer message.
+- **The dashboard never publishes to ntfy.** Tests from the cloud got 403 "blocked" for any message with a web `Origin`, so the refresh arrow only re-reads. The dashboard keeps an EventSource on `<topic>-usage`, reopened at most once a minute. The extension sends `Origin: chrome-extension://…`, which was also blocked from the cloud but works on the user's network. If the popup shows "ntfy refused the message (403)", a different relay is needed.
+- **Usage history** (extension 1.2+): `bg.js` keeps `H` (% of a weekly limit used per day, hourly readings) and chat counts in `chrome.storage`, and adds a summary as `h` to the usage message (under 4 KB). The dashboard keeps the last one in `localStorage.ch`. The chat list endpoint is undocumented and unverified with a real account.
+- **Weather history**: Open-Meteo archive, 10 years daily, summed once a day into `localStorage.wh`.
+- **Spotify leaves the first page** 5 minutes after a pause, or 5 minutes after Spotify stops answering.
 - **Ambient mode** (`ambient.js`, settings in `C.set.amb`, edited in the Theme dialog):
   - A canvas behind the pages draws contour lines driven by wind, with rain or snow. Full-screen scenes (`field`, `rings`, `day`) show the time in a new spot each visit, plus the most relevant line.
   - After 2 idle minutes `body.idle` hides the dock and page marks and rotates every 30 seconds. `matters()` weighs each tile (event within an hour, new mail or feed item, Claude at 25% or less, wet weather, low battery, music playing); `next()` picks the highest weight x time since last shown, so relevant pages return more often and none starves. Pages that aren't set up almost never show.
@@ -93,7 +99,7 @@ Three ways to fetch it:
    - `<html>` was null at document-start.
    - The status bar covered the UI, so it's now a bottom pill with `pointer-events:none`.
    - **Whether the full visible run works end-to-end on the device is unconfirmed.** The last device test was before v10/v11.
-3. **Chrome extension** (silent, needs the PC on): `bg.js` wakes every minute, looks for a request on `<topic>-run`, and checks at least every 10 minutes by reading `claude.ai/api/organizations/<id>/usage` (undocumented, may change) with the user's normal login; if refused, it asks from an open Claude tab. It posts only when a percentage changes, on request, or every 30 minutes. If Claude wants a login or bot check it stops and asks the user to do it. **Do not try to get around bot checks.** Tested against stand-in servers; not yet confirmed with the real Claude.
+3. **Chrome extension** (silent, needs the PC on): `bg.js` checks every 2 minutes by reading `claude.ai/api/organizations/<id>/usage` (undocumented, may change) with the user's normal login; if refused, it asks from an open Claude tab. It posts when a percentage changes (at most every 5 minutes), on Check now, or every 30 minutes; ntfy allows 250 messages a day per address. If Claude wants a login or bot check it stops and asks the user to do it. **Do not try to get around bot checks.** Tested against stand-in servers; not yet confirmed with the real Claude.
 
 `parse(text)` in the userscript looks for the labels `5h|session` and `week`, then nearby `NN% used|left` and `Resets …`.
 

@@ -46,14 +46,19 @@ Anyone who knows your topic name can read what you send, so don't send anything 
 Edit mode: tap a tile or dock button to flip it and edit its settings (city, ntfy topic, Google client ID, button action). Theme changes colors live.
 Hot-key `k`: `url` (e.g. `maps://`), `shortcut` (Shortcut name), `hook` (POSTs to a webhook).
 
+## Details, beat equalizer, cursor
+- **Tap the Claude or weather tile** for history: pick a range, then slide a finger along the chart to read it. Claude history starts the day you install the extension (1.2 or newer); chat counts go back to your first chat.
+- **Beat equalizer:** shows at the bottom while Spotify plays. Tap it to turn it off or on. Tap **Delay** to line it up: drag the ruler (slow down to zoom in) or tap along for 8 beats. Each song keeps its own delay. The song's Spotify ID goes to reccobeats.com to look up its tempo.
+- **Trackpad or mouse:** outlines fade in around buttons, tabs and tiles as the cursor gets close.
+
 ## Claude usage tile (Chrome extension on your PC)
-A small extension in your normal Chrome reads your own usage numbers in the background and sends only the percentages and reset times to ntfy for the **usage** tile.
+A small extension in your normal Chrome reads your own usage numbers in the background and sends only percentages, reset times and chat counts to ntfy for the **usage** tile.
 1. In Chrome, log in to claude.ai as usual.
 2. Download https://github.com/AlexunderscoreM/standby-dash/archive/refs/heads/main.zip and extract it somewhere it can stay, such as Documents.
 3. Open `chrome://extensions`, turn on **Developer mode** (top right), click **Load unpacked** and pick the `chrome-extension` folder.
 4. Click the puzzle icon → **Dash Claude usage**, enter your ntfy topic and click **Check now**.
 
-It checks every 10 minutes while the PC is awake and Chrome is running (Chrome keeps running in the background after you close its windows, unless you turned that off in Chrome's System settings). The refresh arrow on the tile asks for a check, usually within a minute. If Claude wants a login or a bot check, the icon shows a red **!**: open Claude, finish it yourself, and click **Check now**. To remove it, delete it on `chrome://extensions`.
+It checks every 2 minutes while the PC is awake and Chrome is running (Chrome keeps running in the background after you close its windows, unless you turned that off in Chrome's System settings). The refresh arrow on the tile fetches the newest result. Twice a day it also counts your chats by date for the history page. Chat names and text never leave Chrome. If Claude wants a login or a bot check, the icon shows a red **!**: open Claude, finish it yourself, and click **Check now**. To remove it, delete it on `chrome://extensions`.
 
 ## AI usage on the iPad only (free, no PC)
 Uses the free **Userscripts** Safari extension (App Store, open source) and the logins already in Safari.
