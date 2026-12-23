@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Dash Claude usage",
+  "version": "1.0",
+  "description": "Reads your own Claude usage in the background and sends the percentages to your dashboard.",
+  "icons": { "128": "icon.png" },
+  "action": { "default_popup": "popup.html" },
+  "background": { "service_worker": "bg.js" },
+  "permissions": ["alarms", "storage", "scripting", "background"],
+  "host_permissions": ["https://claude.ai/*", "https://ntfy.sh/*"]
+}

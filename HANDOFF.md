@@ -18,7 +18,7 @@ An iPad "StandBy"-style dashboard built as a **static PWA**: vanilla JS, no buil
 | `font/` | Hanken Grotesk variable, Latin, 35 KB, self-hosted, with its OFL license. |
 | `dash-usage.user.js` | **Userscripts** (free iOS Safari extension) script, currently **v11**, that reads Claude usage. |
 | `go.html` | "Hop" page used before navigating to claude.ai, plus long-press help links. |
-| `pc-agent/` | Node + Playwright script for the user's Windows PC that reads Claude usage headlessly and posts to ntfy. `test.js` holds parser unit tests (`npm test`). `start-hidden.vbs` is a no-console launcher for Task Scheduler. `profile/` (login cookies) is git-ignored. |
+| `chrome-extension/` | Unpacked Manifest V3 extension for the user's normal Chrome on Windows. Reads Claude usage in the background and posts to ntfy. Replaced `pc-agent/` (automated Chrome), which Claude's bot check blocked. |
 
 ## Dashboard features (done)
 - **Pages:** swipeable (scroll-snap), page dots, add/delete page (the last page is protected).
@@ -50,7 +50,7 @@ An iPad "StandBy"-style dashboard built as a **static PWA**: vanilla JS, no buil
     - The full-screen view closes only outside `.ctl`, `.spset` and `.spo`.
 - **Dock:** hot-key buttons (`url` / `shortcut` → `shortcuts://run-shortcut?name=` / `hook` → POST). Editing is a small sheet. Labels show without the emoji; the emoji only shows when a button has no label.
 - **Theme dialog:** 6 presets (Swiss is the default) plus color pickers. **Config dialog:** raw JSON for backup/restore.
-- **Claude checks are background only (user request):** the PC helper is the only automatic source. ↻ posts to `-run`; nothing navigates away unless the user turns on `uipad` and taps **Visible check**. Hidden checks from the iPad get 403 from Claude, so that path was removed from the dashboard. A result older than 45 minutes shows "PC is off".
+- **Claude checks are background only (user request):** the Chrome extension is the only automatic source. ↻ posts to `-run`; nothing navigates away unless the user turns on `uipad` and taps **Visible check**. Hidden checks from the iPad get 403 from Claude, so that path was removed from the dashboard. A result older than 45 minutes shows "PC not checking".
 - **Mail** shows unread Primary-tab messages only (`in:inbox category:primary is:unread`). **Calendar** merges every calendar ticked in Google Calendar; S and M sizes show the next events, L and W show a scrolling 30-day agenda (up to 40). `C.set.v6` replaced feed tiles with a calendar, removed the Lights and Hook buttons and turned `uipad` off. The Feed tile can still be added.
 - **Ambient mode** (`ambient.js`, settings in `C.set.amb`, edited in the Theme dialog):
   - A canvas behind the pages draws contour lines driven by wind, with rain or snow. Full-screen scenes (`field`, `rings`, `day`) show the time in a new spot each visit, plus the most relevant line.
@@ -90,9 +90,9 @@ Three ways to fetch it:
    - `<html>` was null at document-start.
    - The status bar covered the UI, so it's now a bottom pill with `pointer-events:none`.
    - **Whether the full visible run works end-to-end on the device is unconfirmed.** The last device test was before v10/v11.
-3. **PC agent** (silent, needs the PC on): the user double-clicks `pc-agent/setup.bat`, which installs, asks for the topic, opens Chrome for login, tests with `--once` and adds a hidden launcher to the Windows Startup folder. `stop.bat` undoes it. It checks every 10 min and posts only changes, plus one post every 30 min. ↻ posts to `<topic>-run`. The dashboard's own timer only re-reads results in this mode; it must not post to `-run`, because ntfy's free tier allows about 250 messages a day per IP address. Local port 47613 keeps it to one copy. **Not yet run by the user, and setup.bat has not been run on real Windows.** Claude may refuse headless Chrome; `--visible` is for troubleshooting.
+3. **Chrome extension** (silent, needs the PC on): `bg.js` wakes every minute, looks for a request on `<topic>-run`, and checks at least every 10 minutes by reading `claude.ai/api/organizations/<id>/usage` (undocumented, may change) with the user's normal login; if refused, it asks from an open Claude tab. It posts only when a percentage changes, on request, or every 30 minutes. If Claude wants a login or bot check it stops and asks the user to do it. **Do not try to get around bot checks.** Tested against stand-in servers; not yet confirmed with the real Claude.
 
-`parse(text)` exists in both `pc-agent/usage.js` and the userscript. Keep them in sync. It looks for the labels `5h|session` and `week`, then nearby `NN% used|left` and `Resets …`.
+`parse(text)` in the userscript looks for the labels `5h|session` and `week`, then nearby `NN% used|left` and `Resets …`.
 
 ## Other user setup (outside the code)
 - The ntfy topic is set on the Feed/usage tile back. It's case-sensitive; **don't commit it**, since the repo is public.
@@ -102,7 +102,7 @@ Three ways to fetch it:
 
 ## Open items / next steps
 1. Confirm a visible Claude check with v11 works on the device; if not, get the pill text or a screen recording.
-2. Help the user run the PC agent if they want silent checks, and verify that headless Chrome gets past Claude's checks.
+2. Confirm the Chrome extension works with the user's real Claude account.
 3. Confirm Gmail/Calendar OAuth on the device.
 4. Possible: diagnose the quiet-check 403 (check for a `cf-mitigated` header vs. a login problem), though it's likely unfixable without an app.
 

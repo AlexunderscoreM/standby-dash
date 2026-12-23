@@ -137,9 +137,9 @@ const L={
   const ring=(r,x,cls)=>{const c=2*Math.PI*r;return `<circle r=${r} class="trk ${cls}"/>`+(x?`<circle r=${r} class="val ${cls}${pct(x)<20?' low':''}" stroke-dasharray="${c*pct(x)/100} ${c}"/>`:'')};
   const stat=(n,x)=>`<div><small>${n}</small><b>${x?pct(x)+'%':'–'}</b><small>${x?(pct(x)<20?'Low, ':'')+(x.reset?'resets '+esc(String(x.reset).replace(/(\d|resets|in) /g,'$1\u00a0')):''):''}</small></div>`;
   const old=d&&Date.now()-d.t>45*6e4;
-  return head('Claude usage left',d&&d.t?(old?'PC is off, last checked ':'Checked ')+tm(new Date(d.t)):'',(C.set.uipad?'<button class="ur uv">Visible check</button>':'')+'<button class=ur aria-label="Check now">↻</button>')
+  return head('Claude usage left',d&&d.t?(old?'PC not checking, last ':'Checked ')+tm(new Date(d.t)):'',(C.set.uipad?'<button class="ur uv">Visible check</button>':'')+'<button class=ur aria-label="Check now">↻</button>')
    +`<div class=use><svg class=dial viewBox="-50 -50 100 100"><g transform="rotate(-90)">${ring(46,s.h5,'o')}${ring(36,s.week,'i')}</g><text dy=".35em">${s.err?'!':s.h5?pct(s.h5)+'<tspan>%</tspan>':'–'}</text></svg>`
-   +(s.err?`<p>${esc(s.err)}</p>`:d?`<div class=st>${stat('5-hour',s.h5)}${stat('Week',s.week)}</div>`:`<p>${C.set.ntfy?'Waiting for your PC. Run setup.bat there once and this updates by itself.':'Hold, tap this tile and set an ntfy topic to start.'}</p>`)+'</div>'}
+   +(s.err?`<p>${esc(s.err)}</p>`:d?`<div class=st>${stat('5-hour',s.h5)}${stat('Week',s.week)}</div>`:`<p>${C.set.ntfy?'Waiting for your PC. Add the Dash extension to Chrome there and this updates by itself.':'Hold, tap this tile and set an ntfy topic to start.'}</p>`)+'</div>'}
 };
 // put the one 3D canvas in the full-screen view if open, else in the dome tile on the current page
 const domeMount=()=>{const a=[...document.querySelectorAll('#pages .globe')],g=$('#zoom .globe')||a.find(x=>+x.closest('.tile').dataset.p==idx())||a[0];
@@ -256,7 +256,7 @@ $('#thm').onclick=()=>{themeUI();show($('#tdlg'))};
 $('#tdlg').addEventListener('click',e=>{const n=e.target.dataset.n;if(n){C.theme={...PRE[n]};applyTheme();save();themeUI()}});
 $('#tdlg').addEventListener('input',e=>{const k=e.target.dataset.c;if(k){C.theme[k]=e.target.value;applyTheme();save()}});
 
-// Claude usage: the PC helper checks in the background and posts to ntfy; this page only reads the results. Nothing here leaves the
+// Claude usage: the Chrome extension on the PC (chrome-extension/) checks in the background and posts to ntfy; this page only reads the results. Nothing here leaves the
 // dashboard unless "Visible check" is tapped (Claude answers 403 to hidden checks from the iPad, so that one has to open Claude)
 const uload=()=>document.querySelectorAll('.b[data-t=usage],.b[data-t=pace]').forEach(load);
 function runUsage(visible){

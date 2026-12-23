@@ -12,7 +12,6 @@
 (async()=>{
 const STEPS=[['claude','https://claude.ai/settings/usage']];
 const DASH='https://alexunderscorem.github.io/standby-dash/';
-// same parser as pc-agent/usage.js
 function parse(text){const L=text.split('\n').map(s=>s.trim()).filter(Boolean);
  const find=re=>{for(let i=0;i<L.length;i++){if(!re.test(L[i]))continue;let left=null,reset=null;
   for(const l of L.slice(i,i+8)){const p=l.match(/(\d+(?:\.\d+)?)\s*%\s*(used|left|remaining)?/i);

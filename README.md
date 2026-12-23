@@ -46,15 +46,14 @@ Anyone who knows your topic name can read what you send, so don't send anything 
 Edit mode: tap a tile or dock button to flip it and edit its settings (city, ntfy topic, Google client ID, button action). Theme changes colors live.
 Hot-key `k`: `url` (e.g. `maps://`), `shortcut` (Shortcut name), `hook` (POSTs to a webhook).
 
-## AI usage tile (runs on your Windows PC)
-The iPad can't run a browser robot, so `pc-agent/` runs on your PC with your real Chrome. It reads the 5-hour and weekly limits from Claude, then posts them to ntfy for the **usage** tile.
-1. Install Node.js (LTS) from nodejs.org.
+## Claude usage tile (Chrome extension on your PC)
+A small extension in your normal Chrome reads your own usage numbers in the background and sends only the percentages and reset times to ntfy for the **usage** tile.
+1. In Chrome, log in to claude.ai as usual.
 2. Download https://github.com/AlexunderscoreM/standby-dash/archive/refs/heads/main.zip and extract it somewhere it can stay, such as Documents.
-3. Open `pc-agent` and double-click **setup.bat**. It asks for your ntfy topic, opens Chrome so you can log in to Claude once, runs a test check, then starts the helper hidden, now and at every Windows sign-in.
-To stop it and remove it from startup, double-click **stop.bat**. Your login stays in `pc-agent/profile/`, which is git-ignored; keep that folder private.
-It checks every 10 minutes and sends only changes (ntfy's free tier allows about 250 messages a day). The refresh arrow on the tile asks for a check right away.
-Checks run headless, so nothing shows on your monitors. Add `--visible` after the topic only to troubleshoot. If Claude shows ⚠ "no usage found" only in hidden mode, its bot check is blocking headless Chrome. Tell me and we'll adjust.
-After each run, `pc-agent/debug/<site>.txt` and `.png` show what the page looked like. If a site shows ⚠, send me that text so I can tune the parser or URL. Test: `npm test`.
+3. Open `chrome://extensions`, turn on **Developer mode** (top right), click **Load unpacked** and pick the `chrome-extension` folder.
+4. Click the puzzle icon → **Dash Claude usage**, enter your ntfy topic and click **Check now**.
+
+It checks every 10 minutes while the PC is awake and Chrome is running (Chrome keeps running in the background after you close its windows, unless you turned that off in Chrome's System settings). The refresh arrow on the tile asks for a check, usually within a minute. If Claude wants a login or a bot check, the icon shows a red **!**: open Claude, finish it yourself, and click **Check now**. To remove it, delete it on `chrome://extensions`.
 
 ## AI usage on the iPad only (free, no PC)
 Uses the free **Userscripts** Safari extension (App Store, open source) and the logins already in Safari.
@@ -63,5 +62,5 @@ Uses the free **Userscripts** Safari extension (App Store, open source) and the 
 3. In Safari open `https://alexunderscorem.github.io/standby-dash/dash-usage.user.js`. Tap the **aA**/puzzle icon → Userscripts → **Install**.
 4. In Safari, log in to claude.ai once.
 5. On the dashboard, flip the **usage** tile (edit mode) and tick **Add a button to check on this iPad**. Tap **Visible check** on the tile: Safari opens Claude (about 10–40 s), then returns to the dashboard.
-This always shows Claude briefly, because Claude refuses hidden checks from the iPad. For checks you never see, use the PC helper above. From the Home Screen app it hands off to Safari and finishes there.
+This always shows Claude briefly, because Claude refuses hidden checks from the iPad. For checks you never see, use the Chrome extension above. From the Home Screen app it hands off to Safari and finishes there.
 Optional auto-refresh: Shortcuts → Automation → Time of Day → Open URL `https://claude.ai/settings/usage#dashrun=YOURTOPIC` → Run Immediately.
