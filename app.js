@@ -218,10 +218,6 @@ function zoom(tl){const src=tl&&tl.querySelector('.b');if(src)return zoomTo({wea
 function zoomTo(ty,src={}){const z=$('#zoom');z.hidden=false;
  z.innerHTML=`<div class="tile l T-${ty}"><div class=f><div class=b data-t=${ty}></div></div></div><button>Close</button>`;
  const b=z.querySelector('.b');if(ty=='dome'||ty=='focus'||ty=='music'||ty=='msg'||ty=='cu'||ty=='wd'){if(ty=='music')spPoll();return load(b)}b.innerHTML=b._h=src._h||'';fit(b);if(!src._h||ty=='cal'||ty=='mail')load(b)}
-// drag to turn the dome in the full-screen view
-{let x0=null,mv=0;const z=$('#zoom');z.addEventListener('pointerdown',e=>{mv=0;x0=e.target.closest('.scene')?e.clientX:null});
- z.addEventListener('pointermove',e=>{if(x0==null)return;const d=e.clientX-x0;if(mv||Math.abs(d)>6){mv=1;Dome.turn(d);x0=e.clientX}});
- ['pointerup','pointercancel'].forEach(n=>z.addEventListener(n,()=>{x0=null;Dome.release()}));z.addEventListener('click',e=>{if(mv){mv=0;e.stopPropagation()}},true)}
 addEventListener('keydown',e=>{if(e.key=='Escape')zoom()});
 
 $('#app').addEventListener('click',e=>{

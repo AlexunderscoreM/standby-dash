@@ -1,7 +1,8 @@
 'use strict';
 /* Weather dome: real buildings around a point (OpenStreetMap, no key) under a glass dome, lit by the real sun and filled with the current weather.
    Plain WebGL 1, no library, for older iPads. One canvas and context, moved to whichever tile asks last.
-   Dome.mount(el)  Dome.set({lat,lon,radius,code,cloud,rain,wind,windDir,hour})  Dome.sun(date,lat,lon)  Dome.build(osm,lat,lon,R) */
+   Dome.mount(el)  Dome.set({lat,lon,radius,code,cloud,rain,wind,windDir,hour})  Dome.sun(date,lat,lon)  Dome.build(osm,lat,lon,R)
+   The stars, Moon and planets, and the look-around view from the middle of the dome, come from sky.js. */
 const Dome=(()=>{
 const RAD=Math.PI/180,sin=Math.sin,cos=Math.cos,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mixn=(a,b,t)=>a+(b-a)*t,mix3=(a,b,t)=>a.map((v,i)=>mixn(v,b[i],t)),step=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const hash=n=>{const x=sin(n*127.1)*43758.5453;return x-Math.floor(x)};
@@ -72,11 +73,10 @@ const PROG={
    col=mix(col,col*.72,w*(1.-on)*.8);col+=w*on*vec3(1.,.72,.38)*(.55+.4*h(i+3.));col*=.82+.18*smoothstep(0.,.1,P.y);}
   col=mix(col,sky,fog*smoothstep(2.6,4.3,distance(P,eye))*.98);gl_FragColor=fin(col,1.);}`],
  shell:[`attribute vec3 p;uniform mat4 M;varying vec3 P;void main(){P=p;gl_Position=M*vec4(p,1.);}`,
-  `uniform vec3 eye,top,hor,sd,glow;uniform float mode,star,cloud,flash,gold;varying vec3 P;
-  float h(vec3 p){return fract(sin(dot(p,vec3(12.99,78.23,37.72)))*43758.5453);}
+  `uniform vec3 eye,top,hor,sd,glow;uniform float mode,cloud,flash,gold;varying vec3 P;
   void main(){vec3 n=normalize(P),v=normalize(eye-P);
   if(mode<.5){float y=clamp(n.y,0.,1.);vec3 c=mix(hor,top,pow(y,.55+gold*.55));float s=max(dot(n,sd),0.);c+=glow*(pow(s,6.)*.35+pow(s,60.)*.5*(1.-cloud)+smoothstep(.9975,.9985,s)*(1.-cloud*.95)*1.2);
-   vec3 g=n*34.,i=floor(g);float st=step(.965,h(i))*smoothstep(.32,.05,length(fract(g)-.5));c+=st*star*(.4+.6*h(i+1.));c+=flash*vec3(.5,.55,.7);
+   c+=flash*vec3(.5,.55,.7);
    float e=1.-abs(dot(n,v));gl_FragColor=fin(c,mix(1.,.55,e*e*e));}
   else{float f=pow(1.-abs(dot(n,v)),3.5);float sp=pow(max(dot(reflect(-v,n),normalize(vec3(-.5,.75,.45))),0.),90.);vec3 c=mix(vec3(.75,.85,1.),hor+.35,.4);gl_FragColor=fin(c,clamp(f*.55+sp*.35,0.,.8));}}`],
  base:[`attribute vec3 p;uniform mat4 M;varying vec3 P;void main(){P=p;gl_Position=M*vec4(p,1.);}`,
@@ -101,7 +101,8 @@ function mat(asp,el){ // perspective * camera orbiting the dome
 const nrm=a=>{const l=Math.hypot(...a)||1;return a.map(x=>x/l)};
 function init(){cv=document.createElement('canvas');cv.className='globecv';gl=cv.getContext('webgl',{alpha:true,antialias:true,stencil:true,premultipliedAlpha:true});if(!gl){dead=1;return}
  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();pr={}});cv.addEventListener('webglcontextrestored',setup);setup()}
-function setup(){for(const k in PROG){const p=gl.createProgram();PROG[k].forEach((s,i)=>{const o=gl.createShader(i?gl.FRAGMENT_SHADER:gl.VERTEX_SHADER);gl.shaderSource(o,(i?HEAD:'precision highp float;\n')+s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error('3D: '+k+' '+gl.getShaderInfoLog(o));gl.attachShader(p,o)});
+const SKY=()=>typeof Sky=='undefined'?null:Sky;
+function setup(){if(SKY())Object.assign(PROG,Sky.prog);for(const k in PROG){const p=gl.createProgram();PROG[k].forEach((s,i)=>{const o=gl.createShader(i?gl.FRAGMENT_SHADER:gl.VERTEX_SHADER);gl.shaderSource(o,(i?HEAD:'precision highp float;\n')+s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error('3D: '+k+' '+gl.getShaderInfoLog(o));gl.attachShader(p,o)});
   gl.linkProgram(p);const u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name]=[gl.getUniformLocation(p,a.name),a.type]}
   pr[k]={p,u,a:(...N)=>N.map(x=>gl.getAttribLocation(p,x))}}
  const D=[],S=72,Hh=18;for(let j=0;j<Hh;j++)for(let i=0;i<S;i++){const q=(a,b)=>{const t=b/Hh*90*RAD,o=a/S*360*RAD;return[cos(t)*cos(o),sin(t),cos(t)*sin(o)]};D.push(...q(i,j),...q(i,j+1),...q(i+1,j+1),...q(i,j),...q(i+1,j+1),...q(i+1,j))}
@@ -110,13 +111,13 @@ function setup(){for(const k in PROG){const p=gl.createProgram();PROG[k].forEach
   Bz.push(A[0],-.0006,A[1],A[0],b,A[1],C[0],b,C[1],A[0],-.0006,A[1],C[0],b,C[1],C[0],-.0006,C[1])}
  const Pf=[];for(let c=0;c<44;c++){const x=hash(c+1)*1.7-.85,z=hash(c+51)*1.7-.85,y=.56+hash(c+101)*.2;for(let i=0;i<9;i++)Pf.push(x,y+(hash(c*9+i)-.35)*.05,z,.13+.12*hash(c*7+i),hash(c*13+i)*2-1,hash(c*17+i+5)*2-1)}
  const Fl=[];for(let i=0;i<2600;i++){const x=hash(i*1.7+1)*1.9-.95,y=hash(i*2.3+7),z=hash(i*3.1+13)*1.9-.95;Fl.push(x,y,z,0,x,y,z,1)}
- bufs={};up('dome',D);up('base',Bz);up('puff',Pf);up('fall',Fl);if(model){up('ground',model.ground);up('solid',model.solid)}}
+ bufs={};up('dome',D);up('base',Bz);up('puff',Pf);up('fall',Fl);if(model){up('ground',model.ground);up('solid',model.solid)}if(SKY())Sky.buffers(up)}
 function up(k,a){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,a instanceof Float32Array?a:new Float32Array(a),gl.STATIC_DRAW);if(bufs[k])gl.deleteBuffer(bufs[k].b);bufs[k]={b,n:a.length}}
-function use(k,U){const p=pr[k];gl.useProgram(p.p);for(const n in U){const u=p.u[n];if(!u)continue;const v=U[n];u[1]==gl.FLOAT_MAT4?gl.uniformMatrix4fv(u[0],false,v):u[1]==gl.FLOAT_VEC3?gl.uniform3fv(u[0],v):u[1]==gl.FLOAT_VEC2?gl.uniform2fv(u[0],v):gl.uniform1f(u[0],v)}return p}
+function use(k,U){const p=pr[k];gl.useProgram(p.p);for(const n in U){const u=p.u[n];if(!u)continue;const v=U[n];u[1]==gl.FLOAT_MAT4?gl.uniformMatrix4fv(u[0],false,v):u[1]==gl.FLOAT_MAT3?gl.uniformMatrix3fv(u[0],false,v):u[1]==gl.FLOAT_VEC3?gl.uniform3fv(u[0],v):u[1]==gl.FLOAT_VEC2?gl.uniform2fv(u[0],v):gl.uniform1f(u[0],v)}return p}
 function draw(p,k,layout,stride,mode,from,count,st){gl.bindBuffer(gl.ARRAY_BUFFER,bufs[k].b);for(let i=0;i<8;i++)gl.disableVertexAttribArray(i);let o=0;for(const [n,s] of layout){const l=gl.getAttribLocation(p.p,n);if(l>=0){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,(st||stride)*4,o*4)}o+=s}gl.drawArrays(mode,from||0,count||bufs[k].n/(st||stride))}
 
 /* ---- one frame: turn weather + sun into light ---- */
-function look(now){const s=W.lat==null?{alt:40,dir:nrm([.5,.7,.4])}:sun(now,W.lat,W.lon),c=W.code,cl=clamp((W.cloud||0)/100,0,1),storm=c>=95,fogc=c==45||c==48,snow=(c>=71&&c<=77)||c==85||c==86,rain=(c>=51&&c<=67)||(c>=80&&c<=82)||storm;
+function look(now,W){const s=W.lat==null?{alt:40,dir:nrm([.5,.7,.4])}:sun(now,W.lat,W.lon),c=W.code,cl=clamp((W.cloud||0)/100,0,1),storm=c>=95,fogc=c==45||c==48,snow=(c>=71&&c<=77)||c==85||c==86,rain=(c>=51&&c<=67)||(c>=80&&c<=82)||storm;
  const cover=Math.max(cl,rain||snow?.85:0,storm||fogc?1:0),day=step(-7,8,s.alt),gold=step(-9,0,s.alt)*(1-step(4,20,s.alt)),grey=fogc?.96:cover*cover;
  let top=mix3([.012,.018,.045],[.16,.36,.66],day),hor=mix3([.03,.04,.085],[.6,.74,.86],day);hor=mix3(hor,[1,.55,.27],gold*.92*(1-grey*.7));top=mix3(top,[.24,.22,.42],gold*.5);
  const g=mixn(.05,storm?.3:.6,day);top=mix3(top,[g*.8,g*.86,g*.95],grey*.85);hor=mix3(hor,[g*1.05,g*1.08,g*1.12],grey*.8);
@@ -126,18 +127,19 @@ function look(now){const s=W.lat==null?{alt:40,dir:nrm([.5,.7,.4])}:sun(now,W.la
  const lit=(1-step(-4,6,s.alt)*(1-grey*.18))*(h>=23||h<5?.14:h<6||h>=22?.28:.46);
  return{s,gold,sd,sc,amb,top,hor,cover,storm,snow,rain,fogc,grey,day,lit,dark:upsun?.5*step(1,9,s.alt)*(1-grey*.9):.18*(1-grey),night:1-day}}
 function frame(){if(!gl||!pr.solid||!host)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;const dpr=Math.min(devicePixelRatio||1,2),cw=Math.round(w*dpr),ch=Math.round(h*dpr);if(cv.width!=cw||cv.height!=ch){cv.width=cw;cv.height=ch}
- const t=(performance.now()-t0)/1e3,k=look(Dome.now?Dome.now():Date.now()),{M,eye}=mat(w/h,24*RAD),red=document.body.classList.contains('night')?1:0,wr=(W.windDir+180)*RAD,wv=[sin(wr),-cos(wr)],ws=clamp((W.wind||0)/30,0,1.2);
+ const t=(performance.now()-t0)/1e3,sk=SKY()&&Sky.frame(w,h,W.lat,W.lon),k=look(sk?sk.t:Dome.now?Dome.now():Date.now(),sk?{lat:W.lat,lon:W.lon,hour:21}:W),{M,eye}=sk?{M:sk.M,eye:[0,0,0]}:mat(w/h,24*RAD),red=document.body.classList.contains('night')?1:0,wr=(W.windDir+180)*RAD,wv=[sin(wr),-cos(wr)],ws=clamp((W.wind||0)/30,0,1.2);
  const flash=k.storm&&hash(Math.floor(t*7))>.965&&!still?1:0,fog=k.fogc?.97:k.rain||k.snow?.3:.12;
  const U={M,eye,red,sd:k.sd,sc:k.sc,amb:k.amb.map(x=>x+flash*.6),sky:k.hor,top:k.top,hor:k.hor,snow:k.snow||W.snowDepth>.02?1:0,wet:k.rain?1:0,fog,lit:k.lit,flat_:0,dark:k.dark,sh:[-k.sd[0]/k.sd[1],0,-k.sd[2]/k.sd[1]].map(x=>clamp(x,-4,4)),
-  mode:0,gold:k.gold*(1-k.grey),star:k.night*k.night*(1-k.cover),cloud:k.cover,flash,glow:k.s.alt>-8?mix3([1,.45,.18],[1,.93,.8],step(0,18,k.s.alt)).map(x=>x*step(-8,2,k.s.alt)*(1-k.grey*.8)):[0,0,0]};
- gl.viewport(0,0,cw,ch);gl.clearColor(0,0,0,0);gl.clearStencil(0);gl.depthMask(true);gl.clear(16384|256|1024);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.disable(gl.DEPTH_TEST);
+  mode:0,gold:k.gold*(1-k.grey),cloud:k.cover,flash,glow:k.s.alt>-8?mix3([1,.45,.18],[1,.93,.8],step(0,18,k.s.alt)).map(x=>x*step(-8,2,k.s.alt)*(1-k.grey*.8)):[0,0,0]};
+ const bg=sk?k.hor:[0,0,0],bl=(bg[0]*.3+bg[1]*.55+bg[2]*.15)*1.25,bc=red?[.95*bl,.2*bl,.13*bl]:bg;gl.viewport(0,0,cw,ch);gl.clearColor(...bc,sk?1:0);gl.clearStencil(0);gl.depthMask(true);gl.clear(16384|256|1024);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.disable(gl.DEPTH_TEST);
  const tri=gl.TRIANGLES,P3=[['p',3]],S12=[['p',3],['n',3],['c',3],['k',3]];
  gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);let p=use('shell',U);draw(p,'dome',P3,3,tri);gl.disable(gl.CULL_FACE);
+ if(SKY())Sky.draw({gl,use,draw,M,eye,w,h,dpr,red,cover:k.cover,inn:!!sk});if(sk){U.M=sk.G;U.eye=[0,.05,0];U.fog=.6}
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);draw(use('base',U),'base',P3,3,tri);
- if(bufs.solid){if(bufs.ground.n)draw(use('solid',U),'ground',S12,12,tri);
+ if(bufs.solid){if(bufs.ground.n)draw(use('solid',U),'ground',S12,12,tri);if(sk)return;
   if(k.dark>.02&&bufs.solid.n){gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.EQUAL,0,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);gl.depthMask(false);draw(use('solid',{...U,flat_:1}),'solid',S12,12,tri);gl.disable(gl.STENCIL_TEST);gl.depthMask(true)}
   if(bufs.solid.n)draw(use('solid',U),'solid',S12,12,tri)}
- gl.depthMask(false);
+ if(sk)return;gl.depthMask(false);
  const nC=Math.round(k.cover*44);if(nC>0&&!k.fogc){const br=mixn(.12,k.storm?.42:mixn(.98,.7,k.grey),k.day),c1=[br,br*1.01,br*1.04].map((x,i)=>x+[.12,.03,-.04][i]*(1-step(4,20,k.s.alt))*k.day);
   draw(use('puff',{...U,t:still?0:t,px:ch*3.27/2,w:wv.map(x=>x*(.004+ws*.03)),cl:c1,cs:c1.map(x=>x*.62),op:.5}),'puff',[['p',4],['s',2]],6,gl.POINTS,0,Math.max(4,nC)*9)}
  if(k.rain||k.snow){const mm=W.rain||0,n=Math.round(clamp(k.storm?1800:500+mm*500,400,2400)),F={...U,t:still?0:t,w:wv.map(x=>x*ws)};
@@ -146,8 +148,8 @@ function frame(){if(!gl||!pr.solid||!host)return;const w=host.clientWidth,h=host
  gl.enable(gl.CULL_FACE);gl.cullFace(gl.FRONT);draw(use('shell',{...U,mode:1}),'dome',P3,3,tri);gl.disable(gl.CULL_FACE);gl.depthMask(true)}
 const mq=window.matchMedia?matchMedia('(prefers-reduced-motion:reduce)'):{};let still=mq.matches;
 // 20 frames a second, and nothing at all while the tile is off screen, hidden or being edited
-function loop(n){requestAnimationFrame(loop);if(!host||!cv||!cv.isConnected||document.hidden||n-last<48)return;const r=host.getBoundingClientRect();if(r.right<=0||r.left>=innerWidth||r.bottom<=0||r.top>=innerHeight||document.body.classList.contains('edit')&&last)return;
- if(!drag&&!still)yaw+=Math.min(.2,(n-last)/1e3)*.05;last=n;try{frame()}catch(e){host=null;say(e.message)}}
+function loop(n){requestAnimationFrame(loop);if(!host||!cv||!cv.isConnected||document.hidden||n-last<(SKY()&&W.lat!=null?Sky.wait():48))return;const r=host.getBoundingClientRect();if(r.right<=0||r.left>=innerWidth||r.bottom<=0||r.top>=innerHeight||document.body.classList.contains('edit')&&last)return;
+ if(!drag&&!still&&!(SKY()&&Sky.hold))yaw+=Math.min(.2,(n-last)/1e3)*.05;last=n;try{frame()}catch(e){host=null;say(e.message)}}
 
 /* ---- map download: once per place, then kept on this device ---- */
 const say=s=>{status=s;if(onstatus)onstatus(s)};
@@ -163,8 +165,11 @@ async function place(){const R=clamp(+W.radius||300,120,800),k=[W.lat.toFixed(4)
 const slim=o=>{const g=a=>a&&a.map(q=>q&&{lat:+q.lat.toFixed(6),lon:+q.lon.toFixed(6)}),T=['building','building:levels','height','highway','area','natural','leisure','landuse'];
  return{elements:(o.elements||[]).map(e=>{const t={};T.forEach(k=>{if(e.tags&&e.tags[k])t[k]=e.tags[k]});return e.type=='node'?{type:'node',lat:e.lat,lon:e.lon,tags:t}:{type:e.type,id:e.id,tags:t,geometry:g(e.geometry),members:e.members&&e.members.filter(m=>m.geometry).map(m=>({role:m.role,geometry:g(m.geometry)}))}})}};
 let started;
-return{sun,build,joinRings,
- mount(el,cb){if(!cv&&!dead)try{init()}catch(e){dead=e.message}if(dead)return cb&&cb('3D isn’t available in this browser');host=el;onstatus=cb;if(cv.parentNode!=el)el.appendChild(cv);if(cb)cb(status);last=0;if(!started){started=1;requestAnimationFrame(loop)}},
+// is a point on the glass hidden behind a building, as seen from outside?
+function hides(q){if(!model)return false;const{eye:o}=mat(host.clientWidth/host.clientHeight,24*RAD),d=q.map((x,i)=>x-o[i]),A=model.solid;for(let i=0;i<A.length;i+=36){const ax=A[i],ay=A[i+1],az=A[i+2],ux=A[i+12]-ax,uy=A[i+13]-ay,uz=A[i+14]-az,vx=A[i+24]-ax,vy=A[i+25]-ay,vz=A[i+26]-az,px=d[1]*vz-d[2]*vy,py=d[2]*vx-d[0]*vz,pz=d[0]*vy-d[1]*vx,e=ux*px+uy*py+uz*pz;
+  if(Math.abs(e)<1e-12)continue;const tx=o[0]-ax,ty=o[1]-ay,tz=o[2]-az,u=(tx*px+ty*py+tz*pz)/e;if(u<0||u>1)continue;const qx=ty*uz-tz*uy,qy=tz*ux-tx*uz,qz=tx*uy-ty*ux,v=(d[0]*qx+d[1]*qy+d[2]*qz)/e;if(v<0||u+v>1)continue;const t=(vx*qx+vy*qy+vz*qz)/e;if(t>0&&t<1)return true}return false}
+return{sun,build,joinRings,hides,get cloud(){return Math.round(W.cloud||0)},
+ mount(el,cb){if(!cv&&!dead)try{init()}catch(e){dead=e.message}if(dead)return cb&&cb('3D isn’t available in this browser');host=el;onstatus=cb;if(cv.parentNode!=el)el.appendChild(cv);if(SKY())Sky.mount(el);if(cb)cb(status);last=0;if(!started){started=1;requestAnimationFrame(loop)}},
  set(w){Object.assign(W,w);if(W.lat!=null)place()},
- turn(d){drag=1;yaw-=d*.006},release(){drag=0},get info(){return{count:model&&model.count,status,yaw}}}
+ turn(d){drag=1;yaw-=d*.006},release(){drag=0},get info(){return{count:model&&model.count,status,yaw}},set yaw(v){yaw=v}}
 })();

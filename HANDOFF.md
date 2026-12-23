@@ -19,6 +19,7 @@ An iPad "StandBy"-style dashboard built as a **static PWA**: vanilla JS, no buil
 | `lyrics.js` | Lyrics and About panel in the full-screen Spotify view. |
 | `mail.js` | Swipe an email left: Gmail `messages.modify`, needs scope `gmail.modify`. |
 | `focus.js` | Focus timer. Real clock times, so it survives reloads and sleep; state and defaults in its header. |
+| `sky.js` | The real sky in the dome: star, constellation and Milky Way data (licences at the top), Sun, Moon and planet positions, labels, taps, info panel, look-around view. Loads after `dome.js`. |
 | `near.js` | Cursor proximity outlines (mouse/trackpad only). |
 | `ambient.js` | Moving background, idle page rotation, burn-in drift. Loads after `app.js` and uses its globals. |
 | `app.js` | All logic (dense style). Config is in `localStorage.c` (object `C`: `set`, `pages`, `dock`, `theme`). |
@@ -49,6 +50,8 @@ An iPad "StandBy"-style dashboard built as a **static PWA**: vanilla JS, no buil
     - **One canvas**, moved by `domeMount()` between the page and the full-screen view. It draws 20 frames a second, only while visible and not in edit mode. Night mode tints it red in the shader.
     - Set `Dome.now = () => time` to test other times of day.
     - overpass-api.de resets connections from the cloud build environment, so the live download is **unverified**. Rendering was tested with real buildings from Overture Maps (S3) converted to the same shape. Frame rate on the real iPad is also unverified.
+    - **Night sky** (`sky.js`): stars, constellations, Moon, planets, meteor showers and deep-sky sights are drawn in their true directions, fading with daylight and cloud. **Sky** switches to a view from the middle of the dome (`localStorage.sky`), on the page tile as well as full screen: drag to look around, pinch to zoom, slide the time through tonight, tap for details. By day it shows tonight, always with the time. On the tile only the picture catches drags (`.sk-g`); the header and text still swipe pages and open full screen.
+    - Positions were checked against astronomy-engine for 2024 to 2035 at five latitudes: planets within 0.1°, Moon 0.06°, rise and set within a minute. No satellites: there is no data source.
 - **Tap a tile** (outside edit mode) to see it full screen (`zoom()`, `#zoom`).
   - `music` ("Spotify"): what's playing on any of the user's devices, with previous / play / next. Opened by a dock button of kind `spotify` (the old Music button was converted once, `C.set.v5`), or added as a tile.
     - **Sign-in:** Authorization Code with PKCE, no secret. The client ID is `C.set.sid`. The token is in `localStorage.sp` and never in the config backup. The redirect address is the page's own URL and must match the Spotify app exactly.
