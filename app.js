@@ -1,8 +1,8 @@
 'use strict';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const DEF={set:{city:'New York',ntfy:'',gid:'',nightFrom:22,nightTo:6,uadded:1,ushrunk:1,v2:1,v3:1},
- pages:[[{t:'clock',s:'w'},{t:'weather',s:'s'},{t:'cal',s:'s'},{t:'usage',s:'m'}],[{t:'mail',s:'m'},{t:'feed',s:'m'}],[{t:'pace',s:'m'},{t:'today',s:'m'},{t:'code',s:'m'},{t:'stats',s:'m'}]],
+const DEF={set:{city:'New York',ntfy:'',gid:'',nightFrom:22,nightTo:6,uadded:1,ushrunk:1,v2:1,v3:1,v4:1},
+ pages:[[{t:'clock',s:'w'},{t:'weather',s:'s'},{t:'cal',s:'s'},{t:'usage',s:'m'}],[{t:'mail',s:'m'},{t:'feed',s:'m'}],[{t:'pace',s:'w'},{t:'today',s:'m'},{t:'stats',s:'m'}],[{t:'dome',s:'w'}]],
  dock:[{i:'💡',l:'Lights',k:'shortcut',v:'Lights'},{i:'🎵',l:'Music',k:'url',v:'music://'},{i:'🏠',l:'Hook',k:'hook',v:'https://example.com/hook'}]};
 const PRE={Swiss:{bg:'#000000',tile:'#161616',text:'#ffffff',sub:'#949494',accent:'#f5c400'},Dark:{bg:'#000000',tile:'#1c1c1e',text:'#ffffff',sub:'#8e8e93',accent:'#0a84ff'},Midnight:{bg:'#0b1020',tile:'#161d36',text:'#e8ecff',sub:'#8791b8',accent:'#7c9cff'},Forest:{bg:'#06100a',tile:'#10241a',text:'#e6f4ea',sub:'#7fa38c',accent:'#34c759'},Sunset:{bg:'#14080a',tile:'#2a1216',text:'#fff1e6',sub:'#c49a8a',accent:'#ff9f0a'},Light:{bg:'#f2f2f7',tile:'#ffffff',text:'#1c1c1e',sub:'#6e6e73',accent:'#007aff'}};
 let C;try{C=JSON.parse(localStorage.c)}catch{}C=C||JSON.parse(JSON.stringify(DEF));
@@ -15,6 +15,9 @@ if(!C.set.v2){C.set.v2=1;const P=C.pages;
  P.forEach(p=>p.forEach(t=>{if(t.t=='clock'&&t.s=='l')t.s='w'}));
  if(C.theme&&Object.keys(PRE.Dark).every(k=>C.theme[k]==PRE.Dark[k]))delete C.theme;localStorage.c=JSON.stringify(C)}
 if(!C.set.v3){C.set.v3=1;C.pages.push(JSON.parse(JSON.stringify(DEF.pages[2])));localStorage.c=JSON.stringify(C)}
+if(!C.set.v4){C.set.v4=1;C.pages.splice(1,0,[{t:'dome',s:'w'}]);localStorage.c=JSON.stringify(C)}
+// the commits tile was removed: take it out of saved layouts and let the pace tile fill the gap on the Stats page
+if(C.pages.some(p=>p.some(t=>t.t=='code'))){C.pages=C.pages.map(p=>{if(p.map(t=>t.t+t.s).join()=='pacem,todaym,codem,statsm')p[0].s='w';return p.filter(t=>t.t!='code')});delete C.set.repo;localStorage.c=JSON.stringify(C)}
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,p)=>{const y=rgb(b);return `rgb(${rgb(a).map((v,i)=>Math.round(v+(y[i]-v)*p))})`};
 const applyTheme=()=>{const t=C.theme={...PRE.Swiss,...C.theme},[r,g,b]=rgb(t.accent),
  v={...t,line:mix(t.bg,t.text,.17),ctl:mix(t.tile,t.text,.1),on:r*.3+g*.59+b*.11>140?'#000':'#fff'};for(const k in v)document.documentElement.style.setProperty('--'+k,v[k])};applyTheme();
@@ -65,6 +68,12 @@ function pace(h){let i=h.length-1;if(i<1)return null;const e=h[i];while(i&&h[i-1
  const hrs=(e[0]-h[i][0])/36e5;return hrs<1/6?null:(h[i][1]-e[1])/hrs}
 const dur=ms=>{const m=Math.max(0,Math.round(ms/6e4)),h=Math.floor(m/60);return m<60?m+' min':h<48?h+' hr'+(m%60&&h<10?' '+m%60+' min':''):Math.round(h/24)+' days'};
 const cell=(l,v,n)=>`<div><small>${l}</small><b>${v}</b><small>${n||''}</small></div>`;
+// one forecast call shared by the weather and dome tiles
+let fc;const forecast=async s=>{const k=s.geo.lat+','+s.geo.lon;if(!fc||fc.k!=k||Date.now()-fc.t>6e4){fc={k,t:Date.now(),p:J(`https://api.open-meteo.com/v1/forecast?latitude=${s.geo.lat}&longitude=${s.geo.lon}&current=temperature_2m,weather_code,cloud_cover,precipitation,snow_depth,wind_speed_10m,wind_direction_10m&daily=temperature_2m_max,temperature_2m_min&hourly=temperature_2m&forecast_hours=12&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto`)};fc.p.catch(()=>fc=0)}
+ const w=await fc.p;if(w.timezone&&s.tz!==w.timezone){s.tz=w.timezone;save();tock()}return w};
+const temps=w=>`<div class=big>${Math.round(w.current.temperature_2m)}°</div><p>${Math.round(w.daily.temperature_2m_max[0])}° high, ${Math.round(w.daily.temperature_2m_min[0])}° low</p>`;
+const hours=w=>{const h=w.hourly,hr=t=>{const n=+t.slice(11,13);return C.set.h24?t.slice(11,16):(n%12||12)+(n<12?' AM':' PM')};
+ return h?`<div class=hrs>${[2,4,6,8,10].filter(i=>h.time[i]).map(i=>`<div><small>${hr(h.time[i])}</small>${Math.round(h.temperature_2m[i])}°</div>`).join('')}</div>`:''};
 const L={
  pace:async()=>{const d=await usage(),c=d&&d.sites.claude||{},h=hist(),e=h[h.length-1],lab='Claude pace';
   if(!e)return head(lab)+'<p>Fills in after your first Claude check.</p>';
@@ -84,11 +93,6 @@ const L={
   const q1=a&&a.current.us_aqi,aq=v=>v<=50?'Good':v<=100?'Moderate':v<=150?'Poor if sensitive':v<=200?'Unhealthy':'Very unhealthy';
   return head('Outside',esc(s.city))+'<div class=q>'+cell('Feels like',Math.round(w.current.apparent_temperature)+'°','Wind '+Math.round(w.current.wind_speed_10m)+' mph')
    +cell('Rain or snow',mx+'%',mx>=20?'most likely '+lt(at):'next 12 hours')+cell(ev[0],lt(ev[1]),'in '+dur(new Date(ev[1])-new Date(n)))+cell('Air quality',q1==null?'–':Math.round(q1),q1==null?'':aq(q1))+'</div>'},
- code:async()=>{const day=d=>d.toDateString(),D=[...Array(7)].map((_,i)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-6+i);return d});
-  const rp=C.set.repo||(location.hostname.endsWith('.github.io')?location.hostname.split('.')[0]+location.pathname.split('/').slice(0,2).join('/'):'');if(!rp)throw Error('repo');
-  const c=await J(`https://api.github.com/repos/${rp.split('/').map(encodeURIComponent).join('/')}/commits?per_page=100&since=${D[0].toISOString()}`);
-  const t=c.map(x=>new Date(x.commit.committer.date)),n=D.map(d=>t.filter(x=>day(x)==day(d)).length),mx=Math.max(1,...n);
-  return head('Commits, last 7 days',esc(rp.split('/')[1]))+`<div class=duo><div><div class=big>${c.length}${c.length==100?'+':''}</div><p>${t[0]?'Last '+dur(Date.now()-t[0])+' ago':'None this week'}</p></div><div class=bars>${D.map((d,i)=>`<div class="${i==6?'on':''}"><small>${n[i]||''}</small><i style="height:calc((100% - 2.4em)*${(n[i]/mx).toFixed(3)})"></i><small>${d.toLocaleDateString('en-US',{weekday:'narrow'})}</small></div>`).join('')}</div></div>`},
  // any "name number unit" message sent to <topic>-stats, e.g. "iPhone battery 82%"; the last value of each name is kept on this device
  stats:async()=>{if(!C.set.ntfy)throw Error('ntfy');let v={};try{v=JSON.parse(localStorage.stats)||{}}catch{}
   const t=await(await fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-stats')+'/json?poll=1&since=all')).text();
@@ -97,12 +101,11 @@ const L={
   return head('My stats')+(a.length?'<div class=q>'+a.map(([k,x])=>{const low=x.u=='%'&&/batter/i.test(k)&&parseFloat(x.n)<20;return cell(esc(k),`<span class="${low?'warn':''}">${esc(x.n)}<u>${esc(x.u)}</u></span>`,(low?'Low, ':'')+dur(Date.now()-x.t*1e3)+' ago')}).join('')+'</div>':'<p>Nothing sent yet. In Shortcuts, post a line like “iPhone battery 82%” to your ntfy topic with -stats on the end.</p>')},
  clock:()=>{const d=new Date(),z=C.set.tz,p=parts(d,z),f=o=>d.toLocaleDateString('en-US',{...o,timeZone:z});
   return `<h3 class=cols><span>${f({weekday:'long'})}</span><span>${f({month:'long',day:'numeric'})}</span><span>${esc(C.set.city)}</span><em>${p.dayPeriod||''}</em></h3><div class=clk><span>${p.hour}<u>:</u>${p.minute}</span></div>`},
- weather:async()=>{const s=await geo();
-  const w=await J(`https://api.open-meteo.com/v1/forecast?latitude=${s.geo.lat}&longitude=${s.geo.lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&hourly=temperature_2m&forecast_hours=12&temperature_unit=fahrenheit&timezone=auto`);
-  if(w.timezone&&s.tz!==w.timezone){s.tz=w.timezone;save();tock()}
-  const h=w.hourly,hr=t=>{const n=+t.slice(11,13);return C.set.h24?t.slice(11,16):(n%12||12)+(n<12?' AM':' PM')};
-  return head(wx(w.current.weather_code),esc(s.city))+`<div class=big>${Math.round(w.current.temperature_2m)}°</div><p>${Math.round(w.daily.temperature_2m_max[0])}° high, ${Math.round(w.daily.temperature_2m_min[0])}° low</p>`
-   +(h?`<div class=hrs>${[2,4,6,8,10].filter(i=>h.time[i]).map(i=>`<div><small>${hr(h.time[i])}</small>${Math.round(h.temperature_2m[i])}°</div>`).join('')}</div>`:'')},
+ dome:async()=>{const s=await geo(),w=await forecast(s),c=w.current;
+  Dome.set({lat:s.geo.lat,lon:s.geo.lon,radius:+s.domeR||300,code:c.weather_code,cloud:c.cloud_cover,rain:c.precipitation,wind:c.wind_speed_10m,windDir:c.wind_direction_10m,snowDepth:c.snow_depth,hour:+c.time.slice(11,13)});
+  return head(wx(c.weather_code),esc(s.city))+`<div class=scene><div class=globe></div><div class=read>${temps(w)}</div><small class=gs></small><small class=osm>Map © OpenStreetMap</small></div>`+hours(w)},
+ weather:async()=>{const s=await geo(),w=await forecast(s);
+  return head(wx(w.current.weather_code),esc(s.city))+temps(w)+hours(w)},
  cal:async()=>{const d=await G('https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=8&timeMin='+encodeURIComponent(new Date().toISOString()));
   return head('Next')+(d.items.length?rows(d.items.map(e=>{const all=!e.start.dateTime,t=new Date(e.start.dateTime||e.start.date+'T00:00'),today=t.toDateString()==new Date().toDateString()||t<Date.now();
    return [all?(today?'Today':t.toLocaleDateString('en-US',{weekday:'short'})):(today?'':t.toLocaleDateString('en-US',{weekday:'short'})+' ')+tm(t),e.summary||'(no title)',all?0:+t]})):'<p>Nothing upcoming</p>')},
@@ -123,10 +126,13 @@ const L={
    +`<div class=use><svg class=dial viewBox="-50 -50 100 100"><g transform="rotate(-90)">${ring(46,s.h5,'o')}${ring(36,s.week,'i')}</g><text dy=".35em">${s.err?'!':s.h5?pct(s.h5)+'<tspan>%</tspan>':'–'}</text></svg>`
    +(s.err?`<p>${esc(s.err)}</p>`:d?`<div class=st>${stat('5-hour',s.h5)}${stat('Week',s.week)}</div>`:`<p>${C.set.ntfy||C.set.uipad?'No data yet. Tap ↻ to check.':'Hold, tap this tile and set an ntfy topic to start.'}</p>`)+'</div>'}
 };
-const NAME={clock:'Clock',weather:'Weather',cal:'Calendar',mail:'Mail',feed:'Feed',usage:'Claude usage',pace:'Claude pace',today:'Outside',code:'Commits',stats:'My stats'};
-const ERR={signin:'<p class=si>Tap to sign in to Google</p>',401:'<p class=si>Tap to sign in to Google</p>',gid:'<p>Hold, then tap this tile to add a Google client ID</p>',ntfy:'<p>Hold, then tap this tile to set an ntfy topic</p>',repo:'<p>Hold, then tap this tile to set a GitHub project</p>'};
+// put the one 3D canvas in the full-screen view if open, else in the dome tile on the current page
+const domeMount=()=>{const a=[...document.querySelectorAll('#pages .globe')],g=$('#zoom .globe')||a.find(x=>+x.closest('.tile').dataset.p==idx())||a[0];
+ if(g&&!g.querySelector('canvas'))Dome.mount(g,m=>{const e=g.parentNode.querySelector('.gs');if(e)e.textContent=m})};
+const NAME={clock:'Clock',weather:'Weather',cal:'Calendar',mail:'Mail',feed:'Feed',usage:'Claude usage',pace:'Claude pace',today:'Outside',stats:'My stats',dome:'Weather dome'};
+const ERR={signin:'<p class=si>Tap to sign in to Google</p>',401:'<p class=si>Tap to sign in to Google</p>',gid:'<p>Hold, then tap this tile to add a Google client ID</p>',ntfy:'<p>Hold, then tap this tile to set an ntfy topic</p>'};
 async function load(el){let h;try{h=await L[el.dataset.t]()}catch(e){h=head(NAME[el.dataset.t])+(ERR[e.message]||'<p>Couldn\'t load: '+esc(e.message)+'</p>')}
- if(el._h!==h){el._h=h;el.innerHTML=h}fit(el)}
+ if(el._h!==h){el._h=h;el.innerHTML=h}fit(el);if(el.dataset.t=='dome')domeMount()}
 // size the clock to its tile, and drop list rows that would be cut in half
 function fit(el){const c=el.querySelector('.clk');
  if(c){const s=c.firstChild;c.style.fontSize='100px';c.style.fontSize=Math.floor(Math.min(c.clientWidth/s.offsetWidth*100,c.clientHeight/.8))+'px'}
@@ -136,17 +142,18 @@ const fitAll=()=>document.querySelectorAll('.b').forEach(fit);addEventListener('
 const tock=()=>document.querySelectorAll('.b[data-t=clock]').forEach(load);
 const refresh=()=>document.querySelectorAll('.b').forEach(load);
 
-const FLD={weather:[['city','City']],clock:[['h24','24-hour clock','check']],cal:[['gid','Google client ID']],mail:[['gid','Google client ID']],feed:[['ntfy','ntfy topic']],stats:[['ntfy','ntfy topic']],today:[['city','City']],code:[['repo','GitHub project (owner/name)']],pace:[['ntfy','ntfy topic']],usage:[['ntfy','ntfy topic'],['uauto','Auto-check','check'],['urefresh','Check every (minutes)','num'],['uipad','Check on this iPad (Userscripts) instead of PC','check']]};
+const FLD={dome:[['city','City'],['domeR','Area around you (metres, 120 to 800)','num']],weather:[['city','City']],clock:[['h24','24-hour clock','check']],cal:[['gid','Google client ID']],mail:[['gid','Google client ID']],feed:[['ntfy','ntfy topic']],stats:[['ntfy','ntfy topic']],today:[['city','City']],pace:[['ntfy','ntfy topic']],usage:[['ntfy','ntfy topic'],['uauto','Auto-check','check'],['urefresh','Check every (minutes)','num'],['uipad','Check on this iPad (Userscripts) instead of PC','check']]};
 const back=t=>(FLD[t]||[]).map(([k,l,ty])=>ty=='check'?`<label class=ck><input type=checkbox data-f=${k} ${C.set[k]?'checked':''}> ${l}</label>`:`<label>${l}<input data-f=${k} ${ty=='num'?'type=number min=1 inputmode=numeric':''} value="${esc(C.set[k]||'')}"></label>`).join('')
- +(t=='weather'||t=='today'?'<button class=loc>Use my location</button>':'')+(t=='cal'||t=='mail'?'<button class=gsi>Sign in to Google</button>':'')+'<button class="ok go">Done</button>';
+ +(t=='weather'||t=='today'||t=='dome'?'<button class=loc>Use my location</button>':'')+(t=='cal'||t=='mail'?'<button class=gsi>Sign in to Google</button>':'')+'<button class="ok go">Done</button>';
 const idx=()=>Math.round($('#pages').scrollLeft/$('#pages').clientWidth)||0;
 const dots=()=>document.querySelectorAll('#dots b').forEach((d,i)=>d.classList.toggle('on',i==idx()));
 function render(){
+ C.pages=C.pages.map(p=>p.filter(t=>L[t.t])); // drops tiles whose type no longer exists
  $('#pages').innerHTML=C.pages.map((p,pi)=>`<section>${p.map((t,i)=>`<div class="tile ${t.s} T-${t.t}" data-p=${pi} data-i=${i}><i class=sz>${t.s.toUpperCase()}</i><i class=rm>✕</i><div class=in><div class=f><div class=b data-t=${t.t}></div></div><div class='f bk'>${back(t.t)}</div></div></div>`).join('')}</section>`).join('');
  $('#dots').innerHTML=C.pages.map(()=>'<b></b>').join('');
  $('#dock').innerHTML=C.dock.map((b,i)=>`<button data-k=${i}>${esc(b.l||b.i)}</button>`).join('');
  dots();refresh()}
-$('#pages').onscroll=dots;
+$('#pages').onscroll=()=>{dots();domeMount()};
 
 const edit=on=>{document.body.classList.toggle('edit',on);$('#bar').hidden=!on;if(!on){$('#card').hidden=true;document.querySelectorAll('.flipped').forEach(t=>t.classList.remove('flipped'));refresh()}fitAll()};
 function fire(b){if(b.k=='hook')fetch(b.v,{method:'POST',mode:'no-cors'}).catch(()=>{});
@@ -160,9 +167,14 @@ function editBtn(i){const b=C.dock[i]||{i:'⭐',l:'',k:'url',v:''},c=$('#card');
  $('#cx').onclick=()=>c.hidden=true}
 
 // tap a tile to see it full screen; tap again to go back
-function zoom(tl){const z=$('#zoom'),src=tl&&tl.querySelector('.b');z.hidden=!src;if(!src)return z.innerHTML='';
- z.innerHTML=`<div class="tile l T-${src.dataset.t}"><div class=f><div class=b data-t=${src.dataset.t}></div></div></div><button>Close</button>`;
- const b=z.querySelector('.b');b.innerHTML=b._h=src._h||'';fit(b);if(!src._h)load(b)}
+function zoom(tl){const z=$('#zoom'),src=tl&&tl.querySelector('.b');z.hidden=!src;if(!src){z.innerHTML='';return domeMount()}
+ const ty=src.dataset.t=='weather'?'dome':src.dataset.t; // weather opens as the dome
+ z.innerHTML=`<div class="tile l T-${ty}"><div class=f><div class=b data-t=${ty}></div></div></div><button>Close</button>`;
+ const b=z.querySelector('.b');if(ty=='dome')return load(b);b.innerHTML=b._h=src._h||'';fit(b);if(!src._h)load(b)}
+// drag to turn the dome in the full-screen view
+{let x0=null,mv=0;const z=$('#zoom');z.addEventListener('pointerdown',e=>{mv=0;x0=e.target.closest('.scene')?e.clientX:null});
+ z.addEventListener('pointermove',e=>{if(x0==null)return;const d=e.clientX-x0;if(mv||Math.abs(d)>6){mv=1;Dome.turn(d);x0=e.clientX}});
+ ['pointerup','pointercancel'].forEach(n=>z.addEventListener(n,()=>{x0=null;Dome.release()}));z.addEventListener('click',e=>{if(mv){mv=0;e.stopPropagation()}},true)}
 addEventListener('keydown',e=>{if(e.key=='Escape')zoom()});
 
 $('#app').addEventListener('click',e=>{

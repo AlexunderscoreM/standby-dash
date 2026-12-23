@@ -30,9 +30,16 @@ An iPad "StandBy"-style dashboard built as a **static PWA**: vanilla JS, no buil
   - `usage`: Claude dial.
   - `pace`: whether the 5-hour limit lasts until it refills. `usage()` stores every result in `localStorage.uh` (one day, `[time, % left]`); `pace()` takes the burn rate over the last 90 minutes since the last refill; `resetAt()` turns the scraped reset text into a time. Data older than an hour shows "Check again".
   - `today` ("Outside"): feels-like, rain or snow chance, next sunrise/sunset, US air quality (Open-Meteo, no key).
-  - `code`: commits in the last 7 days from GitHub's public API (no key, 60 requests an hour per network). `C.set.repo`, or worked out from the github.io address. Counts every author, including AI commits.
   - `stats` ("My stats"): numbers sent to the ntfy topic `<topic>-stats` as "name number unit", such as `iPhone battery 82%`. The last value of each name is kept in `localStorage.stats`, because ntfy forgets messages after about 12 hours.
-  - These four form the Stats page, added once to existing layouts (`C.set.v3`).
+  - (A `code` commits tile existed briefly and was removed at the user's request.)
+  - `pace`, `today` and `stats` form the Stats page, added once to existing layouts (`C.set.v3`).
+  - `dome` ("Weather dome", `dome.js`): a 3D model of the buildings around `C.set.geo` under a glass dome, in plain WebGL 1 with no library. The page was added once to existing layouts (`C.set.v4`), and tapping the weather tile opens it full screen.
+    - **Map:** building outlines, heights, roads, parks and trees from OpenStreetMap through the Overpass API (no key), within `C.set.domeR` metres (default 300). Downloaded once per place and kept in `localStorage.dome` (about 80 to 220 KB). Buildings without a mapped height get a guess from their size. OpenStreetMap must stay credited on the tile.
+    - **Light:** `Dome.sun()` computes the real sun position (checked against published New York sunrise and sunset). It drives sky colour, shadows, stars and lit windows.
+    - **Weather:** cloud cover, rain, snow, fog, storms and wind come from `forecast()`, shared with the weather tile.
+    - **One canvas**, moved by `domeMount()` between the page and the full-screen view. It draws 20 frames a second, only while visible and not in edit mode. Night mode tints it red in the shader.
+    - Set `Dome.now = () => time` to test other times of day.
+    - overpass-api.de resets connections from the cloud build environment, so the live download is **unverified**. Rendering was tested with real buildings from Overture Maps (S3) converted to the same shape. Frame rate on the real iPad is also unverified.
 - **Tap a tile** (outside edit mode) to see it full screen (`zoom()`, `#zoom`).
 - **Dock:** hot-key buttons (`url` / `shortcut` → `shortcuts://run-shortcut?name=` / `hook` → POST). Editing is a small sheet. Labels show without the emoji; the emoji only shows when a button has no label.
 - **Theme dialog:** 6 presets (Swiss is the default) plus color pickers. **Config dialog:** raw JSON for backup/restore.
@@ -52,7 +59,7 @@ The user picked this over "Ambient" (StandBy clone) and "Telemetry" (mono instru
 - **Upgrade:** `C.set.v2` marks a one-time migration (clock L to W, untouched default page and colours to the new ones). Custom layouts and colours are kept.
 - Bump `?v=` on `style.css` and `app.js` in index.html with every visual change.
 
-**Next aesthetic milestone:** check on the real iPad (night brightness, clock weight from across the room, flip smoothness), then tune the red. After that: a richer full-screen weather view (a 12-hour line instead of five numbers), and restyle `go.html` to match.
+**Next aesthetic milestone:** check on the real iPad (night brightness, clock weight from across the room, flip smoothness), then tune the red. Also check the dome's frame rate there. After that: restyle `go.html` to match.
 
 ## AI usage feature (current state)
 **Claude only.** Gemini and ChatGPT were dropped at the user's request.

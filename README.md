@@ -17,6 +17,10 @@ On the iPad: Safari → open the site → Share → Add to Home Screen. Also set
 4. On the iPad: edit mode (long-press) → Config → set `set.gid` to the client ID. Tap a Calendar/Mail tile → sign in.
 Limit: tokens last about 1h, so a Google tile shows "Tap to sign in" again after that. No server means no refresh tokens.
 
+## Weather dome
+A 3D model of the real buildings around you, under a glass dome that shows the current weather and time of day. Edit mode → tap the dome → **Use my location** for your own street (otherwise it uses the centre of your city), and set how many metres around you to show. Tap it for full screen, then drag to turn it.
+Your coordinates are sent to OpenStreetMap's map server to fetch the buildings and are stored only on that device. Map data © OpenStreetMap contributors. Buildings are plain blocks; missing ones can be added at openstreetmap.org.
+
 ## My stats (numbers from your iPhone or iPad)
 The **My stats** tile shows any number you send to your ntfy topic with `-stats` on the end. Write the message as a name, a number and an optional unit: `iPhone battery 82%`, `Steps 6412`, `Sleep 7.2 hr`.
 
