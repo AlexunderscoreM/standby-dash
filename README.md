@@ -48,7 +48,8 @@ Hot-key `k`: `url` (e.g. `maps://`), `shortcut` (Shortcut name), `hook` (POSTs t
 
 ## Details, beat equalizer, cursor
 - **Tap the Claude or weather tile** for history: pick a range, then slide a finger along the chart to read it. Claude history starts the day you install the extension (1.2 or newer); chat counts go back to your first chat.
-- **Beat equalizer:** shows at the bottom while Spotify plays. Tap it to turn it off or on. Tap **Delay** to line it up: drag the ruler (slow down to zoom in) or tap along for 8 beats. Each song keeps its own delay. The song's Spotify ID goes to reccobeats.com to look up its tempo.
+- **Left or used:** the switch on the Claude page (or on the back of the Claude tile) changes every Claude percentage on the dashboard at once.
+- **Equalizer:** shows at the bottom while Spotify plays. Tap **Listen** and allow the microphone, and the bars follow the real sound in the room. Sound is analysed on the iPad only, never recorded or sent; the microphone turns off 10 seconds after a pause. Tap the bars to turn them off or on. If it can't hear the music (headphones), the bars follow the song's tempo instead. In the **Tempo** tab you can line that up: drag the ruler (slow down to zoom in) or tap along for 8 beats. Each song keeps its own delay. The song's Spotify ID goes to reccobeats.com to look up its tempo.
 - **Trackpad or mouse:** outlines fade in around buttons, tabs and tiles as the cursor gets close.
 
 ## Claude usage tile (Chrome extension on your PC)

@@ -29,7 +29,7 @@ function claude(h){const r=rng.cu,c=h.c,u30=num(h.u),c30=c?num(c.d):[],td=h.day,
  let ch='';
  if(r=='week'){const a=num(h.p5),w=num(h.pw),n=a.length,t0=h.t0*36e5;hist().forEach(([t,v])=>{const i=Math.floor(t/36e5)-h.t0;if(i>=0&&i<n&&a[i]==null)a[i]=v});
   const lb=[];for(let i=0;i<7;i++)lb.push(new Date(t0+(i*24+12)*36e5).toLocaleDateString('en-US',{weekday:'short'}));
-  ch=lines([{c:'a',v:a},{c:'wk',v:w}],0,100,'%',lb,a.map((v,i)=>{const d=new Date(t0+i*36e5),l=d.toLocaleDateString('en-US',{weekday:'long'})+' '+HR(d.getHours());return v==null&&w[i]==null?l+': PC was off':`${l}: ${v==null?'':v+'% of 5-hour left'}${v!=null&&w[i]!=null?', ':''}${w[i]==null?'':w[i]+'% of week left'}`}),days(h.since,td)<7?'Recording since '+md(h.since):'% left, past 7 days');
+  const V=v=>v==null?null:cp(v);ch=lines([{c:'a',v:a.map(V)},{c:'wk',v:w.map(V)}],0,100,'%',lb,a.map((v,i)=>{const d=new Date(t0+i*36e5),l=d.toLocaleDateString('en-US',{weekday:'long'})+' '+HR(d.getHours());return v==null&&w[i]==null?l+': PC was off':`${l}: ${v==null?'':cp(v)+'% of 5-hour '+cw()}${v!=null&&w[i]!=null?', ':''}${w[i]==null?'':cp(w[i])+'% of week '+cw()}`}),days(h.since,td)<7?'Recording since '+md(h.since):'% '+cw()+', past 7 days');
   ch=ch.replace('</div><div class="cht','</div><div class=key><span>5-hour</span><span class=wk>Week</span></div><div class="cht')}
  else{const pc=!!c;let v,t,l;
   if(r=='month'){v=pc?c30.slice(-30):u30.slice(-30);t=v.map((x,i)=>{const k=add(td,i+1-v.length),u=u30[u30.length-v.length+i];return f(k,{weekday:'short',month:'short',day:'numeric'})+': '+(pc?pl(x||0,'chat'):'')+(u!=null?(pc?', ':'')+lim(u):'')});l=[md(add(td,1-v.length)),md(add(td,-Math.floor(v.length/2))),'Today']}
@@ -40,11 +40,11 @@ function claude(h){const r=rng.cu,c=h.c,u30=num(h.u),c30=c?num(c.d):[],td=h.day,
  const bd=c&&(r=='year'?c.by:r=='all'?c.ba:null),win=r=='week'?7:30;let bk,bv;if(bd){bk=bd[0];bv=bd[1]}else{const a=c?c30.slice(-win):u30.slice(-win),m=Math.max(0,...a.map(x=>x||0)),i=a.lastIndexOf(m);if(m){bk=add(td,i+1-a.length);bv=m}}
  const P=v=>(v>=10||!v?Math.round(v):v.toFixed(1))+'%',a1=c?cs/cD:us/uD,small=v=>v<10?v.toFixed(1):nf(v),RN={week:'past 7 days',month:'past 30 days',year:'this year',all:'all time'}[r];
  const S=c?[['All time',nf(c.n)+'<u>chats</u>','since '+my(c.first.slice(0,7))],['This year',nf(ytdC)+'<u>chats</u>',ytdC&&c.n?Math.round(ytdC/c.n*100)+'% of all time':''],['Average a day',small(a1)+'<u>chats</u>',RN],
-   ['Limit used a day',P(us/uD),'of a weekly limit'+(uD<W?', '+since:'')],['Busiest day',bk?nf(bv)+'<u>chats</u>':'–',bk?(r=='all'?mdy(bk):f(bk,{weekday:'short',month:'short',day:'numeric'})):''],['Streak',c.s[0]+'<u>'+(c.s[0]==1?'day':'days')+'</u>',`longest ${c.s[1]}. Most chats at ${HR(c.h)}`]]
+   ['Used per day',P(us/uD),'of a weekly limit'+(uD<W?', '+since:'')],['Busiest day',bk?nf(bv)+'<u>chats</u>':'–',bk?(r=='all'?mdy(bk):f(bk,{weekday:'short',month:'short',day:'numeric'})):''],['Streak',c.s[0]+'<u>'+(c.s[0]==1?'day':'days')+'</u>',`longest ${c.s[1]}. Most chats at ${HR(c.h)}`]]
   :[['All time',(allU/100).toFixed(1)+'<u>weeks</u>','of limit, '+since],['This year',(ytdU/100).toFixed(1)+'<u>weeks</u>','of limit'],['Average a day',P(a1),'of a weekly limit'],['Busiest day',bk?P(bv):'–',bk?md(bk):'']];
  return ch+cells(S)}
 L.cu=async()=>{const d=await usage();lastU=d?d.t:0;let h=d&&d.h;try{if(h)localStorage.ch=JSON.stringify(h);else h=JSON.parse(localStorage.ch||'null')}catch{h=null}
- const [x,b]=useHead(d);return head('Claude usage left',x,b)+`<div class=dt><div class=lft>${useBody(d)}</div><div class=rgt>${h?seg('cu',[['week','Week'],['month','Month'],['year','Year'],['all','All time']])+claude(h):'<p>History shows here once the Dash extension on your PC is version 1.2 or newer.</p>'}</div></div>`};
+ const [x,b]=useHead(d);return head('Claude limit '+cw(),x,b)+`<div class=dt><div class=lft><div class=seg>${[['','% left'],['1','% used']].map(([k,l])=>`<button data-u="${k}" class="${!!k==!!C.set.um?'on':''}">${l}</button>`).join('')}</div>${useBody(d)}</div><div class=rgt>${h?seg('cu',[['week','Week'],['month','Month'],['year','Year'],['all','All time']])+claude(h):'<p>History shows here once the Dash extension on your PC is version 1.2 or newer.</p>'}</div></div>`};
 
 // --- weather ---
 const R1=v=>v==null?null:Math.round(v*10)/10;
@@ -88,5 +88,5 @@ const read=e=>{const c=Z.querySelector('.cht'),o=Z.querySelector('.rdo');if(!c||
  o.textContent=tips[i];o.classList.add('live');let m=c.querySelector('.cur');if(!m){m=document.createElement('em');m.className='cur';c.append(m)}m.style.left=(br?(i+.5)/tips.length:i/(tips.length-1))*100+'%'};
 Z.addEventListener('pointerdown',e=>{if(e.target.closest('.cht')){on=1;read(e)}});Z.addEventListener('pointermove',e=>on&&read(e));
 ['pointerup','pointercancel'].forEach(n=>addEventListener(n,()=>{if(!on)return;on=0;const o=Z.querySelector('.rdo'),m=Z.querySelector('.cur');if(m)m.remove();if(o){o.textContent=o.dataset.d;o.classList.remove('live')}}));
-const tap=x=>{const b=x.closest('.seg button'),el=Z.querySelector('.b');if(b){rng[el.dataset.t]=b.dataset.r;return load(el)}if(x.closest('.scene'))zoomTo('dome')};
+const tap=x=>{const b=x.closest('.seg button'),el=Z.querySelector('.b');if(b&&b.dataset.u!=null){C.set.um=!!b.dataset.u;save();document.querySelectorAll('[data-f=um]').forEach(c=>c.checked=C.set.um);return uload()}if(b){rng[el.dataset.t]=b.dataset.r;return load(el)}if(x.closest('.scene'))zoomTo('dome')};
 return{tap,rng}})();

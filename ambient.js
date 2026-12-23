@@ -56,7 +56,7 @@ function matters(b){const t=b.dataset.t,x=b.textContent,now_=Date.now();
   if(m<=60)return[m<=15?6:3,`${e[1].parentNode.querySelector('span').textContent} in ${m} min`]}
  if(t=='mail'||t=='feed'){const r=b.querySelector('.r span,.ml strong'),v=r?r.textContent:'';if(!seen[t])seen[t]={v,at:0};else if(v&&seen[t].v!=v)seen[t]={v,at:now_};
   if(now_-seen[t].at<18e5)return[3,t=='mail'?'New mail':'New in your feed']}
- if(t=='usage'||t=='pace'){const h=hist(),e=h[h.length-1];if(e&&now_-e[0]<36e5&&e[1]<=25)return[3,`Claude has ${e[1]}% left`]}
+ if(t=='usage'||t=='pace'){const h=hist(),e=h[h.length-1];if(e&&now_-e[0]<36e5&&e[1]<=25)return[3,`Claude: ${cp(e[1])}% ${cw()}`]}
  if((t=='dome'||t=='weather')&&wet&&wet.weather_code>=45)return[2,`${wx(wet.weather_code)}, ${Math.round(wet.temperature_2m)}°`];
  if(t=='today'&&wetSoon&&wetSoon.p>=50&&!kind())return[2,`Rain or snow likely at ${wetSoon.at}`];
  if(t=='stats'){const l=[...b.querySelectorAll('.q>*')].find(c=>/Low,/.test(c.textContent));if(l)return[2.5,`${l.querySelector('small').textContent} is low`]}

@@ -151,8 +151,8 @@ label.ck{flex-direction:row;align-items:center;gap:.6em;color:var(--text)}label.
 
 /* Edit mode */
 #bar{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:var(--gap)}#bar[hidden]{display:none}#bar .go{margin-left:auto}
-.rm,.sz{display:none;position:absolute;top:0;width:44px;height:44px;line-height:44px;text-align:center;font-style:normal;font-weight:600;border-radius:10px;background:var(--ctl);z-index:5;transform:translateZ(1px)}
-.rm{right:0}.sz{right:50px}
+.rm,.sz{display:none;position:absolute;top:8px;width:38px;height:32px;line-height:32px;text-align:center;font-style:normal;font-weight:600;border-radius:8px;background:var(--ctl);z-index:5;transform:translateZ(1px)}
+.rm::after,.sz::after{content:'';position:absolute;top:-8px;right:-4px;bottom:-8px;left:-4px}.rm{right:8px}.sz{right:52px}
 .edit .tile:not(.flipped) .rm,.edit .tile:not(.flipped) .sz{display:block}
 .edit section{grid-auto-rows:minmax(0,1fr)}
 .edit .tile:not(.flipped),.edit #dock button{touch-action:none}
@@ -229,3 +229,17 @@ section{overflow-x:hidden}#zoom{animation:none;transform-origin:50% 50%}#zoom.by
 
 /* Cursor outlines (near.js) */
 #near{position:fixed;top:0;left:0;width:0;height:0;z-index:40;pointer-events:none}#near i{position:absolute;top:0;left:0;border:1.5px solid var(--accent);border-radius:10px;pointer-events:none;transition:opacity .22s ease-out}
+
+/* Alignment: glyphs line up with the text and rules around them, not with their larger tap areas */
+h3 button.ur:last-child{padding:0;text-align:right;transform-origin:100% 50%}
+.ctl{margin-left:-21px}#zoom .ctl{margin-left:-31px}
+#zoom>button{min-height:48px;min-width:64px;text-align:left;margin-top:.3em}
+.l .use{min-height:0}.l .dial{flex:0 1 13em;min-height:0}#zoom .dial{flex:none}.dial{max-height:100%}
+.edit .f:not(.bk) h3{padding-right:84px}
+.pick{grid-template-columns:repeat(2,minmax(0,1fr))}.pick button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(orientation:landscape){#foot.on #dock{padding-right:calc(var(--gap)/2)}#foot.on #beat{padding-left:calc(var(--gap)/2)}.edit #foot.on #dock{padding-right:max(env(safe-area-inset-right),var(--gut))}#beat canvas,#bo{border-top:1px solid var(--line)}#beat{gap:0}#bo{border-radius:0}}
+@media(orientation:portrait) and (max-width:600px){#zoom .ctl{margin-left:-26px}.dt .globe{left:24%;width:76%}#bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}#bar button{padding:0;font-size:.84em;white-space:nowrap}#bar .go{grid-column:span 2;margin:0}}
+@media(max-height:450px){#zoom .ctl{margin-left:-21px}#zoom>button{min-height:40px;margin-top:0}}
+
+#bl{margin:.6em 0 .9em;color:var(--sub);font-size:.87em;line-height:1.35}#be{flex:1}#bp:not(.mic) #bl,#bp:not(.mic) .bm,#bp.mic .bt,#bp.mic #br,#bp.mic #bn{display:none}
+@media(max-height:450px){#bp .seg{margin-bottom:0}#bp .seg button{min-height:36px}#bl{margin:.3em 0}.bh button{min-height:40px}}

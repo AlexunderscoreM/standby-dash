@@ -103,27 +103,29 @@ function mailHtml(m){let html='',text='';const files=[];
  out=out.replace(/[ \t\u00a0]+/g,' ').replace(/ ?\n ?/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
  return head(esc(hdr(m,'From').replace(/"/g,'')),new Date(+m.internalDate).toLocaleDateString('en-US',{month:'short',day:'numeric'})+', '+tm(new Date(+m.internalDate)))
   +`<div class=mt>${esc(hdr(m,'Subject')||'(no subject)')}</div><div class=mb>${out||'<p>This email has no text, only pictures.</p>'}${files.length?`<p class=at2>Attached: ${files.map(esc).join(', ')}</p>`:''}<p><a href="https://mail.google.com/mail/u/0/#all/${esc(m.id)}" target=_blank rel=noopener>Open in Gmail</a></p></div>`}
+// every Claude percentage on screen goes through these two, so they always agree. Stored as % left; C.set.um shows % used instead
+const cp=l=>C.set.um?100-l:l,cw=()=>C.set.um?'used':'left';
 let run=0,lastU=0; // run: the last tap on the refresh arrow {at}
 function useHead(d){const old=d&&Date.now()-d.t>45*6e4,at=d&&d.t?tm(new Date(d.t)):'',a=run?Date.now()-run.at:9e9,wait=a<900;
  return[wait?'Checking…':a<1e4?(offline?'Couldn\'t load, check your internet':!d?'Nothing from your PC yet':old?'PC not checking, last '+at:'Newest from your PC, '+at):at?(old?'PC not checking, last ':'Checked ')+at:'',
   (C.set.uipad?'<button class="ur uv">Visible check</button>':'')+`<button class="ur${wait?' spin':''}" aria-label="Get the newest"><i>↻</i></button>`]}
 function useBody(d){const s=d&&d.sites.claude||{},pct=x=>Math.max(0,Math.min(100,+(x&&x.left)||0));
- const ring=(r,x,cls)=>{const c=2*Math.PI*r;return `<circle r=${r} class="trk ${cls}"/>`+(x?`<circle r=${r} class="val ${cls}${pct(x)<20?' low':''}" stroke-dasharray="${c*pct(x)/100} ${c}"/>`:'')};
- const stat=(n,x)=>`<div><small>${n}</small><b>${x?pct(x)+'%':'–'}</b><small>${x?(pct(x)<20?'Low, ':'')+(x.reset?'resets '+esc(String(x.reset).replace(/(\d|resets|in) /g,'$1\u00a0')):''):''}</small></div>`;
- return `<div class=use><svg class=dial viewBox="-50 -50 100 100"><g transform="rotate(-90)">${ring(46,s.h5,'o')}${ring(36,s.week,'i')}</g><text dy=".35em">${s.err?'!':s.h5?pct(s.h5)+'<tspan>%</tspan>':'–'}</text></svg>`
+ const ring=(r,x,cls)=>{const c=2*Math.PI*r;return `<circle r=${r} class="trk ${cls}"/>`+(x?`<circle r=${r} class="val ${cls}${pct(x)<20?' low':''}" stroke-dasharray="${c*cp(pct(x))/100} ${c}"/>`:'')};
+ const stat=(n,x)=>`<div><small>${n}</small><b>${x?cp(pct(x))+'%':'–'}</b><small>${x?(pct(x)<20?(C.set.um?'High, ':'Low, '):'')+(x.reset?'resets '+esc(String(x.reset).replace(/(\d|resets|in) /g,'$1\u00a0')):''):''}</small></div>`;
+ return `<div class=use><svg class=dial viewBox="-50 -50 100 100"><g transform="rotate(-90)">${ring(46,s.h5,'o')}${ring(36,s.week,'i')}</g><text dy=".35em">${s.err?'!':s.h5?cp(pct(s.h5))+'<tspan>%</tspan>':'–'}</text></svg>`
   +(s.err?`<p>${esc(s.err)}</p>`:d?`<div class=st>${stat('5-hour',s.h5)}${stat('Week',s.week)}</div>`:`<p>${C.set.ntfy?'Waiting for your PC. Add the Dash extension to Chrome there and this updates by itself.':'Hold, tap this tile and set an ntfy topic to start.'}</p>`)+'</div>'}
 const domeSet=(s,w)=>{const c=w.current;Dome.set({lat:s.geo.lat,lon:s.geo.lon,radius:+s.domeR||300,code:c.weather_code,cloud:c.cloud_cover,rain:c.precipitation,wind:c.wind_speed_10m,windDir:c.wind_direction_10m,snowDepth:c.snow_depth,hour:+c.time.slice(11,13)})};
 const L={
  pace:async()=>{const d=await usage(),c=d&&d.sites.claude||{},h=hist(),e=h[h.length-1],lab='Claude pace';
   if(!e)return head(lab)+'<p>Fills in after your first Claude check.</p>';
   const p=pace(h),left=e[1],now=Date.now(),old=now-e[0]>36e5,rs=c.h5?resetAt(c.h5.reset,d.t):0,out=p>0?e[0]+left/p*36e5:0;
-  const big=old?'Check again':left<=0?'Used up':p==null?left+'% left':!(p>0)?'Idle':out>=(rs||e[0]+18e6)?'On track':'Out at '+tm(new Date(out));
-  const sub=old?`Last check was ${dur(now-e[0])} ago`:left<=0?(rs>now?'Refills at '+tm(new Date(rs)):''):p==null?'Learning your pace, needs 10 more minutes':!(p>0)?`${left}% left, not being used`:`${Math.round(p)}% an hour`+(rs>now?`, refills at ${tm(new Date(rs))}`:'');
-  const wr=c.week?resetAt(c.week.reset,d.t):0,wk=c.week&&wr>now?`${c.week.left}% of the week left, ${Math.round(c.week.left/Math.max(1,(wr-now)/864e5))}% a day until ${new Date(wr).toLocaleDateString('en-US',{weekday:'long'})}`:'';
-  const t0=now-432e5,pt=h.filter(q=>q[0]>=t0),X=q=>((q[0]-t0)/432e3).toFixed(2),Y=q=>(100-q[1]).toFixed(1);
+  const big=old?'Check again':left<=0?'Used up':p==null?cp(left)+'% '+cw():!(p>0)?'Idle':out>=(rs||e[0]+18e6)?'On track':'Out at '+tm(new Date(out));
+  const sub=old?`Last check was ${dur(now-e[0])} ago`:left<=0?(rs>now?'Refills at '+tm(new Date(rs)):''):p==null?'Learning your pace, needs 10 more minutes':!(p>0)?`${cp(left)}% ${cw()}, idle right now`:`Using ${Math.round(p)}% an hour`+(rs>now?`, refills at ${tm(new Date(rs))}`:'');
+  const wr=c.week?resetAt(c.week.reset,d.t):0,wk=c.week&&wr>now?`${cp(c.week.left)}% of the week ${cw()}, room for ${Math.round(c.week.left/Math.max(1,(wr-now)/864e5))}% a day until ${new Date(wr).toLocaleDateString('en-US',{weekday:'long'})}`:'';
+  const t0=now-432e5,pt=h.filter(q=>q[0]>=t0),X=q=>((q[0]-t0)/432e3).toFixed(2),Y=q=>(100-cp(q[1])).toFixed(1);
   const bad=/^Out|^Used/.test(big)&&!old;
   return head(lab,'as of '+tm(new Date(e[0])))+`<div class="mid${bad?' warn':''}">${big}</div><p>${sub}</p>${wk?`<p class=x>${wk}</p>`:''}`
-   +(pt.length>1?`<div class=plot><svg viewBox="0 0 100 100" preserveAspectRatio=none><path d="M0 100H100" class=ax /><path d="M${pt.map(q=>X(q)+' '+Y(q)).join('L')}"/></svg><i style="left:${X(e)}%;top:${Y(e)}%"></i></div><div class=cap><span>12 hr ago</span><span>5-hour % left</span><span>now</span></div>`:'')},
+   +(pt.length>1?`<div class=plot><svg viewBox="0 0 100 100" preserveAspectRatio=none><path d="M0 100H100" class=ax /><path d="M${pt.map(q=>X(q)+' '+Y(q)).join('L')}"/></svg><i style="left:${X(e)}%;top:${Y(e)}%"></i></div><div class=cap><span>12 hr ago</span><span>5-hour % ${cw()}</span><span>now</span></div>`:'')},
  today:async()=>{const s=await geo(),q=`latitude=${s.geo.lat}&longitude=${s.geo.lon}&timezone=auto`;
   const [w,a]=await Promise.all([J(`https://api.open-meteo.com/v1/forecast?${q}&current=apparent_temperature,wind_speed_10m&daily=sunrise,sunset&hourly=precipitation_probability&forecast_hours=12&forecast_days=2&temperature_unit=fahrenheit&wind_speed_unit=mph`),
    J(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}&current=us_aqi`).catch(()=>null)]);
@@ -164,7 +166,7 @@ const L={
   const t=await(await fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy)+'/json?poll=1&since=24h')).text();
   const ev=t.trim().split('\n').filter(Boolean).map(l=>JSON.parse(l)).filter(e=>e.event=='message').slice(-10).reverse();
   return head('Feed')+(ev.length?rows(ev.map(e=>[tm(new Date(e.time*1e3)),(e.title?e.title+': ':'')+e.message])):'<p>Nothing new</p>')},
- usage:async()=>{const d=await usage();lastU=d?d.t:0;const [x,b]=useHead(d);return head('Claude usage left',x,b)+useBody(d)}
+ usage:async()=>{const d=await usage();lastU=d?d.t:0;const [x,b]=useHead(d);return head('Claude limit '+cw(),x,b)+useBody(d)}
 };
 // put the one 3D canvas in the full-screen view if open, else in the dome tile on the current page
 const domeMount=()=>{const a=[...document.querySelectorAll('#pages .globe')],g=$('#zoom .globe')||a.find(x=>+x.closest('.tile').dataset.p==idx())||a[0];
@@ -183,7 +185,7 @@ const fitAll=()=>document.querySelectorAll('.b').forEach(fit);addEventListener('
 const tock=()=>document.querySelectorAll('.b[data-t=clock]').forEach(load);
 const refresh=()=>document.querySelectorAll('.b').forEach(load);
 
-const FLD={music:[['sid','Spotify client ID']],dome:[['city','City'],['domeR','Area around you (metres, 120 to 800)','num']],weather:[['city','City']],clock:[['h24','24-hour clock','check']],cal:[['gid','Google client ID']],mail:[['gid','Google client ID']],feed:[['ntfy','ntfy topic']],stats:[['ntfy','ntfy topic']],today:[['city','City']],pace:[['ntfy','ntfy topic']],usage:[['ntfy','ntfy topic'],['uauto','Auto-check','check'],['urefresh','Check every (minutes)','num'],['uipad','Add a button to check on this iPad (opens Claude)','check']]};
+const FLD={music:[['sid','Spotify client ID']],dome:[['city','City'],['domeR','Area around you (metres, 120 to 800)','num']],weather:[['city','City']],clock:[['h24','24-hour clock','check']],cal:[['gid','Google client ID']],mail:[['gid','Google client ID']],feed:[['ntfy','ntfy topic']],stats:[['ntfy','ntfy topic']],today:[['city','City']],pace:[['ntfy','ntfy topic']],usage:[['um','Show % used instead of % left','check'],['ntfy','ntfy topic'],['uauto','Auto-check','check'],['urefresh','Check every (minutes)','num'],['uipad','Add a button to check on this iPad (opens Claude)','check']]};
 const back=t=>(FLD[t]||[]).map(([k,l,ty])=>ty=='check'?`<label class=ck><input type=checkbox data-f=${k} ${C.set[k]?'checked':''}> ${l}</label>`:`<label>${l}<input data-f=${k} ${ty=='num'?'type=number min=1 inputmode=numeric':''} value="${esc(C.set[k]||'')}"></label>`).join('')
  +(t=='weather'||t=='today'||t=='dome'?'<button class=loc>Use my location</button>':'')+(t=='cal'||t=='mail'?'<button class=gsi>Sign in to Google</button>':'')+'<button class="ok go">Done</button>';
 const idx=()=>Math.round($('#pages').scrollLeft/$('#pages').clientWidth)||0;
