@@ -60,6 +60,7 @@ function matters(b){const t=b.dataset.t,x=b.textContent,now_=Date.now();
  if((t=='dome'||t=='weather')&&wet&&wet.weather_code>=45)return[2,`${wx(wet.weather_code)}, ${Math.round(wet.temperature_2m)}°`];
  if(t=='today'&&wetSoon&&wetSoon.p>=50&&!kind())return[2,`Rain or snow likely at ${wetSoon.at}`];
  if(t=='stats'){const l=[...b.querySelectorAll('.q>*')].find(c=>/Low,/.test(c.textContent));if(l)return[2.5,`${l.querySelector('small').textContent} is low`]}
+ if(t=='focus')return window.Focus&&Focus.on()?[3,'']:[-1];
  if(t=='music'&&sp&&now&&now.on)return[2.5,'Playing '+now.name];
  return[0]}
 // every stop in the rotation, with its weight: relevant pages come round more often, pages that aren't set up rarely
@@ -70,9 +71,10 @@ function stops(){const o=[];let best=[0,''];
  o.push({k:'amb',w:1.6});return{o,line:best[1]}}
 
 // --- idle rotation ---
-let last=+sessionStorage.lt||Date.now(),idle=false,at=0,when={},on='',busyT=0,eat=0,spot=0,sc=-1;
-const busy=()=>B.classList.contains('edit')||!!$('dialog[open]')||!$('#card').hidden||!$('#bp').hidden||!!$('.flipped')||!!$('#zoom .spset')||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName);
-function next(){const{o,line}=stops(),n=Date.now(),c=o.filter(x=>x.k!=on);at=n;if(!c.length)return;
+let last=+sessionStorage.lt||Date.now(),idle=false,hold=null,at=0,when={},on='',busyT=0,eat=0,spot=0,sc=-1;
+const busy=()=>!!$('#zoom .lyr')&&!!(now&&now.on)||B.classList.contains('edit')||!!$('dialog[open]')||!$('#card').hidden||!$('#bp').hidden||!!$('.flipped')||!!$('#zoom .spset')||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName);
+// left on a running focus timer: only that page and the ambient screen take turns, and both show the time left
+function next(){const{o,line}=stops(),n=Date.now(),c=o.filter(x=>x.k!=on&&(!(hold&&Focus.on())||x.k=='amb'||x.i==hold.i));at=n;if(!c.length)return;
  c.forEach(x=>x.v=x.w*(n-(when[x.k]||n-6e4*5)));const x=c.sort((a,b)=>b.v-a.v)[0];go(x,line)}
 function go(x,line){on=x.k;when[on]=Date.now();B.classList.add('sw');clearTimeout(busyT);busyT=setTimeout(()=>{
   if(!idle)return B.classList.remove('sw');
@@ -80,9 +82,9 @@ function go(x,line){on=x.k;when[on]=Date.now();B.classList.add('sw');clearTimeou
   if(x.k=='amb'){cur=['field','rings','day'][sc=(sc+1)%3];spot=(spot+1+Math.floor(Math.random()*4))%6;text(line)}
   else if(x.k=='music')zoomTo('music');else{const p=$('#pages');p.scrollLeft=x.i*p.clientWidth;Motion.enter(x.i)}
   B.classList.remove('sw')},700)}
-let ln='';function text(l){if(l!=null)ln=l;const d=new Date(),p=parts(d,C.set.tz);tx.className='s'+spot;tx.firstChild.textContent=p.hour+':'+p.minute;
- tx.lastChild.textContent=ln||d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',timeZone:C.set.tz})+(wet?`, ${Math.round(wet.temperature_2m)}°`:'')}
-function start(){idle=true;when={};on='p'+idx();when[on]=Date.now();B.classList.add('idle');next()}
+let ln='';function text(l){if(l!=null)ln=l;const d=new Date(),p=parts(d,C.set.tz),f=window.Focus&&Focus.line();tx.className='s'+spot;tx.firstChild.textContent=f?f[0]:p.hour+':'+p.minute;
+ tx.lastChild.textContent=f?f[1]:ln||d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',timeZone:C.set.tz})+(wet?`, ${Math.round(wet.temperature_2m)}°`:'')}
+function start(){idle=true;hold=window.Focus&&Focus.on()&&Focus.here()?{i:idx()}:null;when={};on='p'+idx();when[on]=Date.now();B.classList.add('idle');next()}
 function wake(e){last=Date.now();try{sessionStorage.lt=last}catch{}if(!idle)return;
  // the touch that wakes the ambient screen, or lands on the hidden buttons, does nothing else
  if(B.classList.contains('amb')||B.classList.contains('sw')||(e&&e.clientY>=$('#dock').getBoundingClientRect().top))eat=Date.now();

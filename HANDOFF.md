@@ -14,7 +14,11 @@ An iPad "StandBy"-style dashboard built as a **static PWA**: vanilla JS, no buil
 | `index.html` | Shell: `#bar` (edit toolbar), `#pages`, `#dots`, `#dock`, `#card` (dock button editor), `#tdlg` (theme), `#dlg` (config JSON). Inline `onerror` shows JS errors on screen in red. |
 | `motion.js` | Animations. Loads after `app.js`, before `ambient.js`; wraps `swap`, `zoom`, `zoomTo`, `render`, `spMain`. Skips everything for reduced motion and ambient mode. |
 | `detail.js` | Full-screen Claude (`cu`) and weather (`wd`) history. Loads after `app.js`. |
-| `beat.js` | Equalizer. `Ear` listens through the microphone (Web Audio analyser, per-band floor and peak); falls back to a tempo clock (ReccoBeats or tapping, position from Spotify, one delay per song). State in `localStorage.bt`. The microphone is untested on the real iPad; listening may pause Spotify if it plays on the same iPad. |
+| `song.js` | Looks a song up (LRCLIB, Apple search and clip, Wikipedia; all without keys) and splits the clip into 4 parts (`Song.split`). Wikipedia answers 429 to shared cloud addresses. |
+| `beat.js` | Equalizer in 4 parts. Source order: microphone (`Ear`), the song's clip looped on the beat, tempo only, calm wave. One delay per song. State in `localStorage.bt`. The microphone is untested on the real iPad. |
+| `lyrics.js` | Lyrics and About panel in the full-screen Spotify view. |
+| `mail.js` | Swipe an email left: Gmail `messages.modify`, needs scope `gmail.modify`. |
+| `focus.js` | Focus timer. Real clock times, so it survives reloads and sleep; state and defaults in its header. |
 | `near.js` | Cursor proximity outlines (mouse/trackpad only). |
 | `ambient.js` | Moving background, idle page rotation, burn-in drift. Loads after `app.js` and uses its globals. |
 | `app.js` | All logic (dense style). Config is in `localStorage.c` (object `C`: `set`, `pages`, `dock`, `theme`). |
