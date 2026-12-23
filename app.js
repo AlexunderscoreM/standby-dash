@@ -53,7 +53,7 @@ const geo=async()=>{const s=C.set;if(s.geo?.q!==s.city){const r=(await J('https:
 // Claude usage: newest result wins; every result also feeds the pace history (localStorage.uh, [time, 5-hour % left])
 const hist=()=>{try{return JSON.parse(localStorage.uh)||[]}catch{return[]}};
 async function usage(){let ev=[];
- if(C.set.ntfy){const t=await(await fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-usage')+'/json?poll=1&since=all')).text();
+ if(C.set.ntfy){const t=await(await fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-usage')+'/json?poll=1&since=all',{cache:'no-store'})).text();
   ev=t.trim().split('\n').filter(Boolean).map(l=>JSON.parse(l)).filter(e=>e.event=='message').map(e=>{try{return JSON.parse(e.message)}catch{}}).filter(d=>d&&d.t&&d.sites)}
  try{const l=JSON.parse(localStorage.usage||'null');if(l)ev.push(l)}catch{}
  ev.sort((a,b)=>a.t-b.t);const h=new Map(hist());ev.forEach(d=>{const x=d.sites.claude&&d.sites.claude.h5;if(x&&x.left!=null)h.set(d.t,+x.left)});
@@ -84,6 +84,25 @@ let evc;const events=()=>{if(!evc||Date.now()-evc.t>6e4){evc={t:Date.now(),p:(as
   const get=id=>G(B+'calendars/'+encodeURIComponent(id)+q),[main,list]=await Promise.all([get('primary'),G(B+'users/me/calendarList').catch(()=>({}))]);
   const more=await Promise.all((list.items||[]).filter(c=>c.selected&&!c.primary).map(c=>get(c.id).catch(()=>({})))),seen=new Set();
   return[main,...more].flatMap(d=>d.items||[]).filter(e=>e.start&&e.status!='cancelled').map(e=>({all:!e.start.dateTime,t:new Date(e.start.dateTime||e.start.date+'T00:00'),n:e.summary||'(no title)'})).filter(e=>{const k=+e.t+e.n;return!seen.has(k)&&seen.add(k)}).sort((a,b)=>a.t-b.t||b.all-a.all).slice(0,40)})()};evc.p.catch(()=>evc=0)}return evc.p};
+let mid='';const mails=new Map(),hdr=(m,n)=>((m.payload.headers||[]).find(x=>x.name.toLowerCase()==n.toLowerCase())||{}).value||'';
+const ago=t=>{const d=new Date(t);return d.toDateString()==new Date().toDateString()?tm(d):d.toLocaleDateString('en-US',Date.now()-t<5184e5?{weekday:'short'}:{month:'short',day:'numeric'})};
+const link=(u,t)=>/^(https?|mailto):/i.test(u)?`<a href="${esc(u)}" target=_blank rel="noopener noreferrer">${t}</a>`:t;
+function mailHtml(m){let html='',text='';const files=[];
+ (function walk(p){if(p.filename)files.push(p.filename);else if(p.body&&p.body.data&&/^text\/(html|plain)/.test(p.mimeType)){
+   const cs=(/charset="?([\w-]+)/i.exec(((p.headers||[]).find(h=>/^content-type$/i.test(h.name))||{}).value||'')||[])[1]||'utf-8',by=Uint8Array.from(atob(p.body.data.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+   let t;try{t=new TextDecoder(cs).decode(by)}catch{t=new TextDecoder().decode(by)}if(/html/.test(p.mimeType))html+=t;else text+=t+'\n'}
+  (p.parts||[]).forEach(walk)})(m.payload);
+ let out='';if(html){const doc=new DOMParser().parseFromString(html,'text/html'); // inert: nothing in it runs or loads
+  (function go(n){for(const c of n.childNodes){if(c.nodeType==3){out+=esc(c.data.replace(/[\s\u200b-\u200f\u034f\u00ad\ufeff]+/g,' '));continue}if(c.nodeType!=1)continue;const T=c.tagName;
+   if(/^(STYLE|SCRIPT|HEAD|TITLE|TEMPLATE|NOSCRIPT|SVG|IFRAME|OBJECT)$/i.test(T)||/display:\s*none|max-height:\s*0/i.test(c.getAttribute('style')||''))continue;
+   if(T=='BR'){out+='\n';continue}if(T=='IMG'){continue}const bl=/^(P|DIV|TR|LI|UL|OL|TABLE|H[1-6]|BLOCKQUOTE|SECTION|ARTICLE|HR|PRE)$/.test(T);if(bl)out+='\n';if(T=='LI')out+='• ';
+   if(T=='A'){const o=out;out='';go(c);const t=out;out=o+(t.trim()?link(c.getAttribute('href')||'',t.trim())+' ':'')}else if(/^(B|STRONG|H[1-6])$/.test(T)){const o=out;out='';go(c);const t=out;out=o+(t.trim()?`<b>${t}</b>`:t)}else go(c);
+   if(T=='TD')out+=' ';if(bl&&T!='LI')out+=/^(P|H[1-6]|UL|OL)$/.test(T)?'\n\n':'\n'}})(doc.body)}
+ else out=text.split(/(https?:\/\/[^\s<>")\]]+)/).map((t,i)=>{if(i%2){let h=t;try{h=new URL(t).hostname.replace(/^www\./,'')}catch{}return link(t,esc(h))}return esc(t)}).join('');
+ out=out.replace(/[ \t\u00a0]+/g,' ').replace(/ ?\n ?/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+ return head(esc(hdr(m,'From').replace(/"/g,'')),new Date(+m.internalDate).toLocaleDateString('en-US',{month:'short',day:'numeric'})+', '+tm(new Date(+m.internalDate)))
+  +`<div class=mt>${esc(hdr(m,'Subject')||'(no subject)')}</div><div class=mb>${out||'<p>This email has no text, only pictures.</p>'}${files.length?`<p class=at2>Attached: ${files.map(esc).join(', ')}</p>`:''}<p><a href="https://mail.google.com/mail/u/0/#all/${esc(m.id)}" target=_blank rel=noopener>Open in Gmail</a></p></div>`}
+let run=0,lastU=0; // run: the check being waited for {at, was: result time before it, err}
 const L={
  pace:async()=>{const d=await usage(),c=d&&d.sites.claude||{},h=hist(),e=h[h.length-1],lab='Claude pace';
   if(!e)return head(lab)+'<p>Fills in after your first Claude check.</p>';
@@ -125,19 +144,23 @@ const L={
  mail:async el=>{const B='https://gmail.googleapis.com/gmail/v1/users/me/';
   // Primary tab only: no Promotions, Social, Updates or Forums
   const ls=await G(B+'messages?maxResults=100&q='+encodeURIComponent('in:inbox category:primary is:unread')),ids=ls.messages||[];
-  const ms=await Promise.all(ids.slice(0,el.closest('.l')?14:8).map(m=>G(`${B}messages/${m.id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From`)));
-  const h=(m,n)=>m.payload.headers.find(x=>x.name==n)?.value||'';
-  return head('Unread, Primary inbox')+`<div class=duo><div class=big>${ls.nextPageToken?'99+':ids.length}</div>${ids.length?rows(ms.map(m=>[h(m,'From').replace(/<.*/,'').replace(/"/g,''),h(m,'Subject')])):'<p>All caught up</p>'}</div>`},
+  const big=el.closest('.l,.w'),ms=await Promise.all(ids.slice(0,big?15:8).map(m=>G(`${B}messages/${m.id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From`))),un=document.createElement('textarea');
+  const n=ls.nextPageToken?'99+':ids.length,who=m=>hdr(m,'From').replace(/<.*/,'').replace(/"/g,'').trim()||hdr(m,'From'),sub=m=>hdr(m,'Subject')||'(no subject)',plain=t=>{un.innerHTML=t||'';return un.value};
+  if(big&&ids.length)return head('Unread, Primary inbox',n)+`<div class=ag>${ms.map(m=>`<button class=ml data-m="${esc(m.id)}"><span><b>${esc(who(m))}</b><i>${ago(+m.internalDate)}</i></span><strong>${esc(sub(m))}</strong><small>${esc(plain(m.snippet))}</small></button>`).join('')}</div>`;
+  return head('Unread, Primary inbox')+`<div class=duo><div class=big>${n}</div>${ids.length?rows(ms.map(m=>[who(m),sub(m)])):'<p>All caught up</p>'}</div>`},
+ // one email, opened from the list. Shown as text: no scripts, no remote images, so senders can't tell it was opened
+ msg:async()=>{if(!mails.has(mid)){const m=await G('https://gmail.googleapis.com/gmail/v1/users/me/messages/'+encodeURIComponent(mid)+'?format=full');if(mails.size>20)mails.clear();mails.set(mid,mailHtml(m))}return mails.get(mid)},
  feed:async()=>{if(!C.set.ntfy)throw Error('ntfy');
   const t=await(await fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy)+'/json?poll=1&since=24h')).text();
   const ev=t.trim().split('\n').filter(Boolean).map(l=>JSON.parse(l)).filter(e=>e.event=='message').slice(-10).reverse();
   return head('Feed')+(ev.length?rows(ev.map(e=>[tm(new Date(e.time*1e3)),(e.title?e.title+': ':'')+e.message])):'<p>Nothing new</p>')},
- usage:async()=>{const d=await usage();
+ usage:async()=>{const d=await usage();lastU=d?d.t:0;
   const s=d&&d.sites.claude||{},pct=x=>Math.max(0,Math.min(100,+(x&&x.left)||0));
   const ring=(r,x,cls)=>{const c=2*Math.PI*r;return `<circle r=${r} class="trk ${cls}"/>`+(x?`<circle r=${r} class="val ${cls}${pct(x)<20?' low':''}" stroke-dasharray="${c*pct(x)/100} ${c}"/>`:'')};
   const stat=(n,x)=>`<div><small>${n}</small><b>${x?pct(x)+'%':'–'}</b><small>${x?(pct(x)<20?'Low, ':'')+(x.reset?'resets '+esc(String(x.reset).replace(/(\d|resets|in) /g,'$1\u00a0')):''):''}</small></div>`;
-  const old=d&&Date.now()-d.t>45*6e4;
-  return head('Claude usage left',d&&d.t?(old?'PC not checking, last ':'Checked ')+tm(new Date(d.t)):'',(C.set.uipad?'<button class="ur uv">Visible check</button>':'')+'<button class=ur aria-label="Check now">↻</button>')
+  const old=d&&Date.now()-d.t>45*6e4;if(run&&(d?d.t:0)!=run.was)run=0;
+  const wait=run&&!run.err&&Date.now()-run.at<9e4,note=wait?'Checking…':run?run.err||'No answer. Is Chrome open on your PC?':'';
+  return head('Claude usage left',note||(d&&d.t?(old?'PC not checking, last ':'Checked ')+tm(new Date(d.t)):''),(C.set.uipad?'<button class="ur uv">Visible check</button>':'')+`<button class="ur${wait?' spin':''}" aria-label="Check now"><i>↻</i></button>`)
    +`<div class=use><svg class=dial viewBox="-50 -50 100 100"><g transform="rotate(-90)">${ring(46,s.h5,'o')}${ring(36,s.week,'i')}</g><text dy=".35em">${s.err?'!':s.h5?pct(s.h5)+'<tspan>%</tspan>':'–'}</text></svg>`
    +(s.err?`<p>${esc(s.err)}</p>`:d?`<div class=st>${stat('5-hour',s.h5)}${stat('Week',s.week)}</div>`:`<p>${C.set.ntfy?'Waiting for your PC. Add the Dash extension to Chrome there and this updates by itself.':'Hold, tap this tile and set an ntfy topic to start.'}</p>`)+'</div>'}
 };
@@ -146,8 +169,9 @@ const domeMount=()=>{const a=[...document.querySelectorAll('#pages .globe')],g=$
  if(g&&!g.querySelector('canvas'))Dome.mount(g,m=>{const e=g.parentNode.querySelector('.gs');if(e)e.textContent=m})};
 const NAME={clock:'Clock',weather:'Weather',cal:'Calendar',mail:'Mail',feed:'Feed',usage:'Claude usage',pace:'Claude pace',today:'Outside',stats:'My stats',dome:'Weather dome',music:'Spotify'};
 const ERR={signin:'<p class=si>Tap to sign in to Google</p>',401:'<p class=si>Tap to sign in to Google</p>',gid:'<p>Hold, then tap this tile to add a Google client ID</p>',ntfy:'<p>Hold, then tap this tile to set an ntfy topic</p>'};
-async function load(el){let h;try{h=await L[el.dataset.t](el)}catch(e){h=head(NAME[el.dataset.t])+(ERR[e.message]||'<p>Couldn\'t load: '+esc(e.message)+'</p>')}
- if(el._h!==h){el._h=h;el.innerHTML=h}fit(el);if(el.dataset.t=='dome')domeMount()}
+let swap=(el,h)=>{el._h=h;el.innerHTML=h};
+async function load(el){let h;try{h=await L[el.dataset.t](el)}catch(e){h=head(NAME[el.dataset.t]||'Mail')+(ERR[e.message]||'<p>Couldn\'t load: '+esc(e.message)+'</p>')}
+ if(el._h!==h)swap(el,h);fit(el);if(el.dataset.t=='dome')domeMount()}
 // size the clock to its tile, and drop list rows that would be cut in half
 function fit(el){const c=el.querySelector('.clk');
  if(c){const s=c.firstChild;c.style.fontSize='100px';c.style.fontSize=Math.floor(Math.min(c.clientWidth/s.offsetWidth*100,c.clientHeight/.8))+'px'}
@@ -186,7 +210,7 @@ function zoom(tl){const src=tl&&tl.querySelector('.b');if(src)return zoomTo(src.
  $('#zoom').hidden=true;$('#zoom').innerHTML='';domeMount()}
 function zoomTo(ty,src={}){const z=$('#zoom');z.hidden=false;
  z.innerHTML=`<div class="tile l T-${ty}"><div class=f><div class=b data-t=${ty}></div></div></div><button>Close</button>`;
- const b=z.querySelector('.b');if(ty=='dome'||ty=='music'){if(ty=='music')spPoll();return load(b)}b.innerHTML=b._h=src._h||'';fit(b);if(!src._h||ty=='cal'||ty=='mail')load(b)}
+ const b=z.querySelector('.b');if(ty=='dome'||ty=='music'||ty=='msg'){if(ty=='music')spPoll();return load(b)}b.innerHTML=b._h=src._h||'';fit(b);if(!src._h||ty=='cal'||ty=='mail')load(b)}
 // drag to turn the dome in the full-screen view
 {let x0=null,mv=0;const z=$('#zoom');z.addEventListener('pointerdown',e=>{mv=0;x0=e.target.closest('.scene')?e.clientX:null});
  z.addEventListener('pointermove',e=>{if(x0==null)return;const d=e.clientX-x0;if(mv||Math.abs(d)>6){mv=1;Dome.turn(d);x0=e.clientX}});
@@ -194,7 +218,8 @@ function zoomTo(ty,src={}){const z=$('#zoom');z.hidden=false;
 addEventListener('keydown',e=>{if(e.key=='Escape')zoom()});
 
 $('#app').addEventListener('click',e=>{
- if(e.target.closest('#zoom')){const x=e.target;if(x.closest('.ctl,.spset,.spo,.bar'))return spTap(x);return x.closest('.uv')?runUsage(true):x.closest('.ur')?runUsage():x.closest('.si')?signIn():zoom()}
+ const ml=e.target.closest('.ml');if(ml&&!document.body.classList.contains('edit')&&!lm){mid=ml.dataset.m;return zoomTo('msg',{at:ml})}
+ if(e.target.closest('#zoom')){const x=e.target;if(x.closest('.T-msg')&&!x.closest('.si'))return;if(x.closest('.ctl,.spset,.spo,.bar'))return spTap(x);return x.closest('.uv')?runUsage(true):x.closest('.ur')?runUsage():x.closest('.si')?signIn():zoom()}
  const ed=document.body.classList.contains('edit'),tl=e.target.closest('.tile'),bt=e.target.closest('#dock button');
  if(bt)return ed?editBtn(+bt.dataset.k):(bt.classList.add('hit'),setTimeout(()=>bt.classList.remove('hit'),500),fire(C.dock[+bt.dataset.k]));
  if(!tl)return;
@@ -259,10 +284,15 @@ $('#tdlg').addEventListener('input',e=>{const k=e.target.dataset.c;if(k){C.theme
 // Claude usage: the Chrome extension on the PC (chrome-extension/) checks in the background and posts to ntfy; this page only reads the results. Nothing here leaves the
 // dashboard unless "Visible check" is tapped (Claude answers 403 to hidden checks from the iPad, so that one has to open Claude)
 const uload=()=>document.querySelectorAll('.b[data-t=usage],.b[data-t=pace]').forEach(load);
+// live connection: a new result shows the moment the PC sends it
+let live;function liveOn(){const t=C.set.ntfy;if(live&&(document.hidden||live.t!=t||live.es.readyState==2)){live.es.close();live=0}
+ if(live||!t||document.hidden||!window.EventSource||!document.querySelector('.b[data-t=usage],.b[data-t=pace]'))return;
+ live={t,es:new EventSource('https://ntfy.sh/'+encodeURIComponent(t+'-usage')+'/sse')};live.es.onmessage=uload}
+setInterval(liveOn,5e3);
 function runUsage(visible){
- if(!visible){if(!C.set.ntfy)return;localStorage.ul=Date.now();
-  document.querySelectorAll('.b[data-t=usage]').forEach(b=>{const e=b.querySelector('h3 em');if(e)e.textContent='Checking…';b._h=0});
-  fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-run'),{method:'POST',body:'run'}).catch(()=>{});return[25e3,6e4].forEach(t=>setTimeout(uload,t))}
+ if(!visible){if(!C.set.ntfy)return;let was=0;const h=lastU;if(h)was=h;const me=run={at:Date.now(),was,err:''};localStorage.ul=me.at;uload();
+  fetch('https://ntfy.sh/'+encodeURIComponent(C.set.ntfy+'-run'),{method:'POST',body:'run'}).then(q=>{if(!q.ok)throw 0}).catch(()=>{me.err='Couldn\'t reach your PC, try again';uload()});
+  return[1e4,3e4,6e4,91e3].forEach(t=>setTimeout(()=>run==me&&uload(),t))} // in case the live connection is down
  const u='https://claude.ai/settings/usage#dashrun='+encodeURIComponent(C.set.ntfy||''),d=document.documentElement;
  if(!navigator.standalone){if(d.dataset.dashus){d.dataset.dashtopic=C.set.ntfy||'';return dispatchEvent(new Event('dashrun'))}
   return alert('The Dash AI usage script is not running in this Safari tab.\n\n1. Reinstall it from '+location.origin+location.pathname+'dash-usage.user.js (puzzle icon → Userscripts → Install, version 11).\n2. Settings → Apps → Safari → Extensions → Userscripts: allow on alexunderscorem.github.io and claude.ai.\n3. Reload this page and try again.')}
@@ -297,7 +327,7 @@ async function spPoll(){if(!sp||!C.set.sid)return spShow();const n=++spN;spT=Dat
  spShow()}
 const spPos=()=>Math.min(now.len,now.pos+(now.on?Date.now()-now.at:0)),ms=t=>{t=Math.floor(t/1e3);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 const spShow=()=>{document.querySelectorAll('.b[data-t=music]').forEach(b=>{if(!b.contains($('#sid'))||document.activeElement!=$('#sid'))load(b).then(spBar)});np();spMain()};
-function np(){document.querySelectorAll('.np').forEach(e=>e.textContent=sp&&now&&now.on?now.name+(now.by?', '+now.by:''):'')}
+function np(){const t=sp&&now&&now.on?now.name+(now.by?', '+now.by:''):'';document.querySelectorAll('.np').forEach(e=>{if(e._t!==t){e._t=t;e.innerHTML=t?'<i class=eq><u></u><u></u><u></u></i>'+esc(t):''}})}
 let spDrag=0;const spFill=(e,p)=>e.style.setProperty('--p',(now&&now.len?p/now.len*100:0)+'%');
 function spBar(){if(!now||spDrag)return;const p=spPos();document.querySelectorAll('.bar').forEach(e=>{e.value=p;spFill(e,p)});document.querySelectorAll('.pos').forEach(e=>e.textContent=ms(p))}
 const IC={previous:'M6 5h2v14H6zM19 5v14L9 12z',next:'M16 5h2v14h-2zM5 5v14l10-7z',play:'M7 4v16l13-8z',pause:'M6 4h4v16H6zM14 4h4v16h-4z'};
@@ -333,7 +363,7 @@ function tick(){document.querySelectorAll('[data-at]').forEach(e=>e.textContent=
  const h=+new Date().toLocaleString('en-US',{hour:'2-digit',hourCycle:'h23',timeZone:C.set.tz}),{nightFrom:a,nightTo:b}=C.set;
  document.body.classList.toggle('night',a>b?h>=a||h<b:h>=a&&h<b)}
 const wl=async()=>{try{await navigator.wakeLock?.request('screen')}catch{}};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){wl();refresh()}});
+document.addEventListener('visibilitychange',()=>{liveOn();if(!document.hidden){wl();refresh()}});
 setInterval(tock,1e3);
 setInterval(tick,6e4);setInterval(refresh,3e5);
 render();tick();wl();

@@ -12,6 +12,7 @@ An iPad "StandBy"-style dashboard built as a **static PWA**: vanilla JS, no buil
 | File | Purpose |
 |---|---|
 | `index.html` | Shell: `#bar` (edit toolbar), `#pages`, `#dots`, `#dock`, `#card` (dock button editor), `#tdlg` (theme), `#dlg` (config JSON). Inline `onerror` shows JS errors on screen in red. |
+| `motion.js` | Animations. Loads after `app.js`, before `ambient.js`; wraps `swap`, `zoom`, `zoomTo`, `render`, `spMain`. Skips everything for reduced motion and ambient mode. |
 | `ambient.js` | Moving background, idle page rotation, burn-in drift. Loads after `app.js` and uses its globals. |
 | `app.js` | All logic (dense style). Config is in `localStorage.c` (object `C`: `set`, `pages`, `dock`, `theme`). |
 | `style.css` | Theme comes from CSS variables `--bg --tile --text --sub --accent`, plus derived `--line --ctl --on` (see Design system). |
@@ -52,6 +53,8 @@ An iPad "StandBy"-style dashboard built as a **static PWA**: vanilla JS, no buil
 - **Theme dialog:** 6 presets (Swiss is the default) plus color pickers. **Config dialog:** raw JSON for backup/restore.
 - **Claude checks are background only (user request):** the Chrome extension is the only automatic source. ↻ posts to `-run`; nothing navigates away unless the user turns on `uipad` and taps **Visible check**. Hidden checks from the iPad get 403 from Claude, so that path was removed from the dashboard. A result older than 45 minutes shows "PC not checking".
 - **Mail** shows unread Primary-tab messages only (`in:inbox category:primary is:unread`). **Calendar** merges every calendar ticked in Google Calendar; S and M sizes show the next events, L and W show a scrolling 30-day agenda (up to 40). `C.set.v6` replaced feed tiles with a calendar, removed the Lights and Hook buttons and turned `uipad` off. The Feed tile can still be added.
+- **Email reader**: rows in the L/W mail tile open `zoomTo('msg')`. `mailHtml()` rebuilds the message as escaped text with http(s)/mailto links only: no scripts, styles or remote images. Messages stay in memory only.
+- **Usage refresh is live**: the dashboard keeps an EventSource on `<topic>-usage`; the extension (1.1+) keeps a WebSocket on `<topic>-run`, pinged every 20 s so Chrome keeps the worker alive. The 1-minute alarm is the fallback. `run` in `app.js` drives "Checking…" and the no-answer message.
 - **Ambient mode** (`ambient.js`, settings in `C.set.amb`, edited in the Theme dialog):
   - A canvas behind the pages draws contour lines driven by wind, with rain or snow. Full-screen scenes (`field`, `rings`, `day`) show the time in a new spot each visit, plus the most relevant line.
   - After 2 idle minutes `body.idle` hides the dock and page marks and rotates every 30 seconds. `matters()` weighs each tile (event within an hour, new mail or feed item, Claude at 25% or less, wet weather, low battery, music playing); `next()` picks the highest weight x time since last shown, so relevant pages return more often and none starves. Pages that aren't set up almost never show.

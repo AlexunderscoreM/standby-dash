@@ -1,4 +1,4 @@
-// Every minute: has the dashboard asked for a check (ntfy topic "<topic>-run")? Every 10 minutes: check anyway.
+// Listens for the dashboard's refresh button (ntfy topic "<topic>-run") and answers right away. Every 10 minutes: checks anyway.
 // Reads the same usage numbers Claude's own settings page shows, with your normal Chrome login. Only percentages and reset times
 // are sent, to ntfy "<topic>-usage". If Claude wants a person (login or bot check), it stops and the popup asks you to open Claude.
 const EVERY=10*6e4,REPOST=30*6e4,get=k=>chrome.storage.local.get(k),set=o=>chrome.storage.local.set(o);
@@ -22,12 +22,17 @@ async function run(force){const s=await get(['topic','sent','sentAt']);if(!s.top
   if(!p.ok)return fail(p.status==429?'ntfy says too many messages today. It will work again later.':'ntfy did not accept the message ('+p.status+').');
   await set({sent:key,sentAt:Date.now()})}
  await set({err:'',okAt:Date.now(),h5,week});chrome.action.setBadgeText({text:''})}
-async function tick(){const s=await get(['topic','tried','since']);if(!s.topic)return;const n=Math.floor(Date.now()/1e3);let ask=false;
- try{const t=await(await fetch('https://ntfy.sh/'+encodeURIComponent(s.topic+'-run')+'/json?poll=1&since='+(s.since||n-60))).text();
+// live connection to the refresh button. Sending something every 20 seconds keeps Chrome from putting this to sleep; the timer reconnects
+let ws;function listen(topic){if(ws&&ws.topic==topic&&ws.readyState<2)return;if(ws)ws.close();const w=ws=new WebSocket('wss://ntfy.sh/'+encodeURIComponent(topic+'-run')+'/ws');w.topic=topic;
+ const ka=setInterval(()=>w.readyState==1&&w.send('k'),2e4);w.onclose=()=>clearInterval(ka);
+ w.onmessage=async e=>{const d=JSON.parse(e.data);if(d.event!='message')return;await set({since:d.time});check(true)}}
+get('topic').then(s=>s.topic&&listen(s.topic));
+async function tick(){const s=await get(['topic','tried','since']);if(!s.topic)return;listen(s.topic);const n=Math.floor(Date.now()/1e3);let ask=false;
+ try{const t=await(await fetch('https://ntfy.sh/'+encodeURIComponent(s.topic+'-run')+'/json?poll=1&since='+(s.since||n-60),{cache:'no-store'})).text();
   const ev=t.split('\n').filter(Boolean).map(l=>JSON.parse(l)).filter(e=>e.event=='message'&&e.time>(s.since||0));ask=ev.length>0;await set({since:ask?Math.max(...ev.map(e=>e.time)):s.since||n-60})}catch{}
  if(ask||Date.now()-(s.tried||0)>=EVERY-5e3)await check(ask)}
 // alarms can be lost when Chrome updates, so make sure it exists each time this wakes
 chrome.alarms.get('tick').then(a=>a||chrome.alarms.create('tick',{periodInMinutes:1}));
 chrome.alarms.onAlarm.addListener(tick);chrome.runtime.onStartup.addListener(tick);
 chrome.runtime.onInstalled.addListener(()=>chrome.alarms.create('tick',{periodInMinutes:1}));
-chrome.runtime.onMessage.addListener((m,_,done)=>{if(m=='check'){check(true).then(()=>done(1));return true}});
+chrome.runtime.onMessage.addListener((m,_,done)=>{if(m=='check'){get('topic').then(s=>s.topic&&listen(s.topic));check(true).then(()=>done(1));return true}});

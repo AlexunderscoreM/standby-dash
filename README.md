@@ -2,7 +2,7 @@
 
 iPad StandBy-style dashboard. A static PWA with no build step and no server.
 
-**Tiles:** clock, weather (Open-Meteo, °F), Google Calendar, Gmail unread, ntfy.sh feed.
+**Tiles:** clock, weather (Open-Meteo, °F), Google Calendar, Gmail unread (tap an email to read it), ntfy.sh feed.
 **Dock:** configurable hot-key buttons (URL / Shortcut / webhook).
 **Behavior:** swipe between pages. Tap a tile to see it full screen. Press and hold to edit, then drag to reorder, ✕ to remove, or tap the letter (S, M, L, W) to resize. Night mode turns everything red on black, 22:00–06:00. The screen glides slowly against burn-in.
 

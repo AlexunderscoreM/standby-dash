@@ -89,6 +89,11 @@ h3 button{margin:-14px 0;padding:0 .2em;background:none;color:var(--text);font-w
 #amt .at{font-size:22vmin;font-weight:700;line-height:.9;letter-spacing:-.04em}#amt p{margin:.5em 0 0;font-size:1.25em}
 #amt.s0{top:14%;left:9%}#amt.s1{bottom:14%;right:9%;text-align:right}#amt.s2{top:14%;right:9%;text-align:right}#amt.s3{bottom:14%;left:9%}#amt.s4{top:40%;left:9%}#amt.s5{top:40%;right:9%;text-align:right}
 
+/* Mail list and reader */
+.ml{display:block;width:100%;padding:.5em 0;background:none;border-radius:0;color:var(--text);font:inherit;text-align:left;border-top:1px solid var(--line)}.ml:first-child{border:0;padding-top:.2em}.ml>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ml span{display:flex;gap:.7em;color:var(--sub);font-size:.87em}.ml span b{font-weight:400;overflow:hidden;text-overflow:ellipsis}.ml span i{margin-left:auto;font-style:normal;flex:none}.ml strong{font-weight:600}.ml small{color:var(--sub);font-size:.87em}
+.mt{flex:none;font-size:1.5em;font-weight:700;line-height:1.15;letter-spacing:-.02em;margin:.3em 0 .5em;max-width:28em}.mb{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font-size:.8em;line-height:1.5;-webkit-user-select:text;user-select:text;touch-action:pan-y}.mb>*{max-width:44em}.mb a{color:var(--accent)}.mb .at2{color:var(--sub)}
+
 /* Calendar agenda */
 .ag{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.ag::-webkit-scrollbar{display:none}
 .ag h4{display:flex;gap:.6em;align-items:baseline;margin:.7em 0 .15em;font-size:1.05em;font-weight:700}.ag h4 small{color:var(--sub);font-weight:400;font-size:.83em}
@@ -181,3 +186,17 @@ menu{display:flex;gap:8px;justify-content:flex-end;margin:16px 0 0;padding:0}
 @media(max-height:450px){:root{--gut:14px;--rh:3.7}#zoom .big{font-size:4.6em}#zoom .mid,#zoom .q b{font-size:2em}#zoom .T-dome .big{font-size:4em}.T-dome .hrs{display:none}section .T-dome.w{grid-column:1/-1}.q b{font-size:1.35em;line-height:1}.q{gap:0 var(--gap)}.mid{font-size:1.6em}section .q small:last-child,section .plot,section .cap{display:none}.tile.w{grid-column:span 2;grid-row:span 4}.tile{padding-bottom:10px}.big{font-size:3.4em}.dial{width:4.7em;height:4.7em}.l .dial{width:8em;height:8em}
  .w h3.cols{display:flex;gap:.6em}.w h3.cols em{margin-left:auto}#dots{padding:7px 0}#dock button{min-height:44px;padding:6px 0}.r{padding:.1em 0}.st b{font-size:1.35em}h3{line-height:1.15}.f:not(.bk){padding-top:5px}.use{gap:1em}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}.in,.dial .val{transition:none!important}}
+
+/* Motion (see motion.js): press states, small loops, sheets */
+button,.ml{transition:transform .32s cubic-bezier(.3,1.5,.5,1),opacity .2s}button:active{transform:scale(.94);transition-duration:.08s}#dock button:active,.ml:active{transform:scale(.98)}
+.in>.f:not(.bk)>.b{transition:transform .35s cubic-bezier(.3,1.4,.5,1)}body:not(.edit) #pages .tile:not(.T-music):active .b{transform:scale(.985);transition-duration:.1s}
+section{overflow-x:hidden}#zoom{animation:none;transform-origin:50% 50%}#zoom.bye{pointer-events:none}
+.dg{position:relative;display:inline-block;font-style:normal}.dg i{display:inline-block;font-style:normal}.dg .gh{position:absolute;top:0;left:0}
+.dial .val{transition:stroke-dasharray .9s cubic-bezier(.22,1,.36,1)}
+#dots b{transition:background .3s,transform .45s cubic-bezier(.3,1.5,.5,1)}#dots b.on{transform:scaleX(1.35)}
+.ur i{display:inline-block;font-style:normal}.spin i{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.eq{display:inline-flex;align-items:flex-end;gap:2px;height:.75em;margin-right:.5em}.eq u{width:3px;height:100%;background:var(--accent);transform-origin:50% 100%;animation:eq .9s ease-in-out infinite alternate}.eq u:nth-child(2){animation-duration:.65s;animation-delay:-.4s}.eq u:nth-child(3){animation-duration:.8s;animation-delay:-.7s}@keyframes eq{from{transform:scaleY(.2)}to{transform:none}}.idle .eq u{animation-play-state:paused}
+#bar:not([hidden]) button{animation:pop .35s cubic-bezier(.3,1.5,.5,1) backwards}#bar button:nth-child(2){animation-delay:.03s}#bar button:nth-child(3){animation-delay:.06s}#bar button:nth-child(4){animation-delay:.09s}#bar button:nth-child(5){animation-delay:.12s}#bar button:nth-child(6){animation-delay:.15s}.edit .rm,.edit .sz{animation:pop .35s cubic-bezier(.3,1.5,.5,1) backwards}@keyframes pop{from{opacity:0;transform:scale(.6)}}
+#card,dialog[open]{animation:sheet .38s cubic-bezier(.25,1.25,.4,1)}@keyframes sheet{from{opacity:0;transform:translateY(28px) scale(.96)}}dialog::backdrop{animation:dim .3s ease-out}@keyframes dim{from{opacity:0}}
+.edit .tile.drag .in{transform:scale(1.04)}#amb.rip{opacity:.5;transition-duration:.12s}
+@media(prefers-reduced-motion:reduce){button,#dots b,.in>.f:not(.bk)>.b,.dial .val{transition:none!important}}

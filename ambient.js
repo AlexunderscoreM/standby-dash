@@ -12,10 +12,13 @@ const kind=()=>{const c=wet?wet.weather_code:0;return (c>=71&&c<=77)||c==85||c==
 
 // --- the graphics. t is in seconds; every one keeps moving so no pixel stays lit ---
 const wave=(x,i,t)=>sin(x*.0042+t*.05+i*.33)*.5+sin(x*.0091-t*.037+i*.21)*.3+sin(x*.0017+t*.021-i*.12)*.7;
+// touch the screen and a wave runs out through the lines
+let rp=[];const rip=(x,y)=>{let o=0;for(const r of rp){const a=(Date.now()-r.t)/1e3,d=Math.hypot(x-r.x,y-r.y),f=d-a*Math.max(W,H)*.75;o+=sin(f*.045)*Math.exp(-f*f/9e3)*26*Math.max(0,1-a/1.5)}return o};
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)addEventListener('pointerdown',e=>{if(rp.length>3)rp.shift();rp.push({x:e.clientX,y:e.clientY,t:Date.now()});cv.classList.add('rip')},true);
 const S={
  // contour lines: taller and quicker in wind, with rain or snow falling through
  field(t){const n=22,wind=wet?wet.wind_speed_10m:5,am=H*.05*(1+Math.min(wind,30)/12),tt=t*(1+Math.min(wind,30)/15),hot=Math.floor(t/20)%n,st=Math.max(10,W/80);
-  for(let i=0;i<n;i++){g.beginPath();for(let x=-st;x<=W+st;x+=st){const y=H*(i+.5)/n+sin(t*.03)*H*.03+wave(x,i,tt)*am;x<0?g.moveTo(x,y):g.lineTo(x,y)}
+  for(let i=0;i<n;i++){g.beginPath();for(let x=-st;x<=W+st;x+=st){const y=H*(i+.5)/n+sin(t*.03)*H*.03+wave(x,i,tt)*am+rip(x,H*(i+.5)/n);x<0?g.moveTo(x,y):g.lineTo(x,y)}
    g.strokeStyle=i==hot?col.accent:col.sub;g.globalAlpha=i==hot?.95:.25+.45*(.5+.5*sin(i*.7+t*.1));g.lineWidth=i==hot?2:1.2;g.stroke()}
   fall(t)},
  // rings: hours, minutes and seconds as three arcs around a wandering centre
@@ -39,11 +42,11 @@ function fall(t){const k=kind();if(!k)return;g.strokeStyle=g.fillStyle=col.text;
 // soften the graphic behind the time so it stays readable
 function clear(){const r=tx.getBoundingClientRect(),w=r.width*.72,h=r.height*.95;if(!w||!h)return;g.save();g.globalAlpha=1;g.globalCompositeOperation='destination-out';g.translate(r.left+r.width/2,r.top+r.height/2);g.scale(w,h);
  const q=g.createRadialGradient(0,0,0,0,0,1);q.addColorStop(0,'rgba(0,0,0,.95)');q.addColorStop(.65,'rgba(0,0,0,.9)');q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(-1,-1,2,2);g.restore()}
-const still=matchMedia('(prefers-reduced-motion:reduce)').matches;let pc=0;
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;let pc=0,dt=0;
 function draw(){const am=B.classList.contains('amb'),on=!document.hidden&&(am||(cfg().bg&&$('#zoom').hidden&&!B.classList.contains('edit')));
  if(on){const n=Date.now();if(n-pc>2e3){pc=n;paint();wx1();if(cv.width!=Math.floor(W*Math.min(devicePixelRatio||1,1.5))||W!=innerWidth||H!=innerHeight)size()}
   g.globalAlpha=1;g.clearRect(0,0,W,H);S[am?cur:'field'](n/1e3%1e5);if(am)clear()}
- cv.style.visibility=on?'':'hidden';setTimeout(draw,still?3e4:am?50:100)}
+ cv.style.visibility=on?'':'hidden';if(rp.length&&Date.now()-rp[0].t>1500)rp.shift();if(!rp.length)cv.classList.remove('rip');clearTimeout(dt);dt=setTimeout(draw,still?3e4:rp.length?25:am?50:100)}
 
 // --- what matters right now: [weight, line for the ambient screen] per tile ---
 const seen={};let boot=Date.now();
@@ -51,7 +54,7 @@ function matters(b){const t=b.dataset.t,x=b.textContent,now_=Date.now();
  if(b.querySelector('.si')||/Hold, (then )?tap|Couldn't load|Tap to connect/.test(x))return[-1];
  if(t=='cal'){const e=[...b.querySelectorAll('[data-at]')].map(e=>[+e.dataset.at,e]).filter(e=>e[0]>now_).sort((a,b)=>a[0]-b[0])[0],m=e&&Math.ceil((e[0]-now_)/6e4);
   if(m<=60)return[m<=15?6:3,`${e[1].parentNode.querySelector('span').textContent} in ${m} min`]}
- if(t=='mail'||t=='feed'){const r=b.querySelector('.r span'),v=r?r.textContent:'';if(!seen[t])seen[t]={v,at:0};else if(v&&seen[t].v!=v)seen[t]={v,at:now_};
+ if(t=='mail'||t=='feed'){const r=b.querySelector('.r span,.ml strong'),v=r?r.textContent:'';if(!seen[t])seen[t]={v,at:0};else if(v&&seen[t].v!=v)seen[t]={v,at:now_};
   if(now_-seen[t].at<18e5)return[3,t=='mail'?'New mail':'New in your feed']}
  if(t=='usage'||t=='pace'){const h=hist(),e=h[h.length-1];if(e&&now_-e[0]<36e5&&e[1]<=25)return[3,`Claude has ${e[1]}% left`]}
  if((t=='dome'||t=='weather')&&wet&&wet.weather_code>=45)return[2,`${wx(wet.weather_code)}, ${Math.round(wet.temperature_2m)}°`];
@@ -75,7 +78,7 @@ function go(x,line){on=x.k;when[on]=Date.now();B.classList.add('sw');clearTimeou
   if(!idle)return B.classList.remove('sw');
   B.classList.toggle('amb',x.k=='amb');if(!$('#zoom').hidden)zoom();
   if(x.k=='amb'){cur=['field','rings','day'][sc=(sc+1)%3];spot=(spot+1+Math.floor(Math.random()*4))%6;text(line)}
-  else if(x.k=='music')zoomTo('music');else{const p=$('#pages');p.scrollLeft=x.i*p.clientWidth}
+  else if(x.k=='music')zoomTo('music');else{const p=$('#pages');p.scrollLeft=x.i*p.clientWidth;Motion.enter(x.i)}
   B.classList.remove('sw')},700)}
 let ln='';function text(l){if(l!=null)ln=l;const d=new Date(),p=parts(d,C.set.tz);tx.className='s'+spot;tx.firstChild.textContent=p.hour+':'+p.minute;
  tx.lastChild.textContent=ln||d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',timeZone:C.set.tz})+(wet?`, ${Math.round(wet.temperature_2m)}°`:'')}
@@ -92,7 +95,7 @@ function drift(){const s=$('#pages section'),m=s?parseFloat(getComputedStyle(s).
  const x=Math.round(a*sin(t/67)),y=Math.round(a*sin(t/105+1));$('#app').style.transform=`translate(${x}px,${y}px)`;tx.style.transform=`translate(${Math.round(x*2.2)}px,${Math.round(y*2.2)}px)`}
 setInterval(()=>{if(document.hidden)return;drift();const c=cfg(),n=Date.now();if(B.classList.contains('amb'))text();
  if(!c.cyc||busy()){if(idle)wake();return}
- if(!idle){if(n-last>=Math.max(.2,+c.wait||2)*6e4)start()}else if(n-at>=Math.max(8,+c.sec||30)*1e3)next()},1e3);
+ if(!idle){if(n-last>=Math.max(.2,+c.wait||2)*($('#zoom .T-msg')?5:1)*6e4)start()}else if(n-at>=Math.max(8,+c.sec||30)*1e3)next()},1e3);
 
 // --- settings, inside the Theme dialog ---
 const ui=()=>{const c=cfg();$('#ambs').innerHTML=`<label class=ck><input type=checkbox data-a=bg ${c.bg?'checked':''}> Moving background</label><label class=ck><input type=checkbox data-a=cyc ${c.cyc?'checked':''}> Cycle pages when idle</label><label>Start after (minutes)<input type=number inputmode=decimal min=1 data-a=wait value=${+c.wait}></label><label>Time on each page (seconds)<input type=number inputmode=numeric min=8 data-a=sec value=${+c.sec}></label><button id=anow>Start now</button>`};
