@@ -8,7 +8,7 @@ body{background:var(--bg);color:var(--text);font:400 var(--u)/1.3 Hanken,-apple-
 body.night{--bg:#000;--tile:#150403;--text:#cf3226;--sub:#ad2c21;--accent:#cf3226;--bad:#cf3226;--line:#360c08;--ctl:#2a0906;--on:#000}
 
 /* Frame */
-#app{height:100%;display:flex;flex-direction:column;padding:max(env(safe-area-inset-top),var(--gut)) 0 max(env(safe-area-inset-bottom),var(--gut));transition:transform 50s linear}
+#app{height:100%;display:flex;flex-direction:column;padding:max(env(safe-area-inset-top),var(--gut)) 0 max(env(safe-area-inset-bottom),var(--gut));transition:transform 1s linear,opacity .6s}
 #pages{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;min-height:0}
 #pages::-webkit-scrollbar,section::-webkit-scrollbar{display:none}
 section,#dock,#bar,#zoom{padding-left:max(env(safe-area-inset-left),var(--gut));padding-right:max(env(safe-area-inset-right),var(--gut))}
@@ -80,6 +80,14 @@ h3 button{margin:-14px 0;padding:0 .2em;background:none;color:var(--text);font-w
 .plot i{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--accent)}
 .cap{display:flex;justify-content:space-between;font-size:.8em;color:var(--sub);padding-top:.3em}
 .s .plot,.s .cap{display:none}
+
+/* Ambient: moving background, idle rotation (body.idle), full-screen graphics (body.amb), cross-fade (body.sw) */
+#amb{position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;opacity:.2;transition:opacity .8s;pointer-events:none}.amb #amb{opacity:1}.amb.sw #amb{opacity:0}.night #amb{opacity:.16}.night.amb #amb{opacity:.75}.night.amb.sw #amb{opacity:0}
+.sw #app,.amb #app{opacity:0}.amb #app{pointer-events:none}
+#dock,#dots,#zoom>button{transition:opacity .8s}.idle #dock,.idle #dots,.idle #zoom>button{opacity:0}
+#amt{position:fixed;z-index:16;max-width:80vw;opacity:0;pointer-events:none;transition:opacity .8s,transform 1s linear}.amb #amt{opacity:1}.amb.sw #amt{opacity:0}
+#amt .at{font-size:22vmin;font-weight:700;line-height:.9;letter-spacing:-.04em}#amt p{margin:.5em 0 0;font-size:1.25em}
+#amt.s0{top:14%;left:9%}#amt.s1{bottom:14%;right:9%;text-align:right}#amt.s2{top:14%;right:9%;text-align:right}#amt.s3{bottom:14%;left:9%}#amt.s4{top:40%;left:9%}#amt.s5{top:40%;right:9%;text-align:right}
 
 /* Spotify */
 .mus{flex:1;min-height:0;display:flex;gap:1.4em;align-items:center}.cov{position:relative;flex:none;width:9em;height:9em;background:var(--ctl);border-radius:4px;overflow:hidden}.cov img{display:block;width:100%;height:100%;object-fit:contain}

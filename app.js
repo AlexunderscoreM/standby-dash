@@ -71,7 +71,7 @@ function pace(h){let i=h.length-1;if(i<1)return null;const e=h[i];while(i&&h[i-1
 const dur=ms=>{const m=Math.max(0,Math.round(ms/6e4)),h=Math.floor(m/60);return m<60?m+' min':h<48?h+' hr'+(m%60&&h<10?' '+m%60+' min':''):Math.round(h/24)+' days'};
 const cell=(l,v,n)=>`<div><small>${l}</small><b>${v}</b><small>${n||''}</small></div>`;
 // one forecast call shared by the weather and dome tiles
-let fc;const forecast=async s=>{const k=s.geo.lat+','+s.geo.lon;if(!fc||fc.k!=k||Date.now()-fc.t>6e4){fc={k,t:Date.now(),p:J(`https://api.open-meteo.com/v1/forecast?latitude=${s.geo.lat}&longitude=${s.geo.lon}&current=temperature_2m,weather_code,cloud_cover,precipitation,snow_depth,wind_speed_10m,wind_direction_10m&daily=temperature_2m_max,temperature_2m_min&hourly=temperature_2m&forecast_hours=12&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto`)};fc.p.catch(()=>fc=0)}
+let wetSoon;let fc;const forecast=async s=>{const k=s.geo.lat+','+s.geo.lon;if(!fc||fc.k!=k||Date.now()-fc.t>6e4){fc={k,t:Date.now(),p:J(`https://api.open-meteo.com/v1/forecast?latitude=${s.geo.lat}&longitude=${s.geo.lon}&current=temperature_2m,weather_code,cloud_cover,precipitation,snow_depth,wind_speed_10m,wind_direction_10m&daily=temperature_2m_max,temperature_2m_min&hourly=temperature_2m&forecast_hours=12&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto`)};fc.p.catch(()=>fc=0)}
  const w=await fc.p;if(w.timezone&&s.tz!==w.timezone){s.tz=w.timezone;save();tock()}return w};
 const temps=w=>`<div class=big>${Math.round(w.current.temperature_2m)}°</div><p>${Math.round(w.daily.temperature_2m_max[0])}° high, ${Math.round(w.daily.temperature_2m_min[0])}° low</p>`;
 const hours=w=>{const h=w.hourly,hr=t=>{const n=+t.slice(11,13);return C.set.h24?t.slice(11,16):(n%12||12)+(n<12?' AM':' PM')};
@@ -92,6 +92,7 @@ const L={
    J(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}&current=us_aqi`).catch(()=>null)]);
   const n=w.current.time,y=w.daily,ev=[['Sunrise',y.sunrise[0]],['Sunset',y.sunset[0]],['Sunrise',y.sunrise[1]]].find(x=>x[1]>n)||['Sunset',y.sunset[1]];
   const P=w.hourly.precipitation_probability,mx=Math.max(...P),at=w.hourly.time[P.indexOf(mx)],lt=t=>{const H=+t.slice(11,13),M=t.slice(14,16);return C.set.h24?t.slice(11,16):(H%12||12)+(M=='00'?'':':'+M)+(H<12?' AM':' PM')};
+  wetSoon={p:mx,at:lt(at)};
   const q1=a&&a.current.us_aqi,aq=v=>v<=50?'Good':v<=100?'Moderate':v<=150?'Poor if sensitive':v<=200?'Unhealthy':'Very unhealthy';
   return head('Outside',esc(s.city))+'<div class=q>'+cell('Feels like',Math.round(w.current.apparent_temperature)+'°','Wind '+Math.round(w.current.wind_speed_10m)+' mph')
    +cell('Rain or snow',mx+'%',mx>=20?'most likely '+lt(at):'next 12 hours')+cell(ev[0],lt(ev[1]),'in '+dur(new Date(ev[1])-new Date(n)))+cell('Air quality',q1==null?'–':Math.round(q1),q1==null?'':aq(q1))+'</div>'},
@@ -307,12 +308,10 @@ setInterval(()=>{if(document.hidden||!sp)return;spBar();if(now&&now.on&&now.len&
   if(q.get('state')==s.st){delete localStorage.ss;setTimeout(()=>{zoomTo('music');if(q.get('error')){spErr='Spotify access was not allowed.';return spShow()}
    spToken({grant_type:'authorization_code',code:q.get('code'),redirect_uri:SPU,code_verifier:s.v}).then(spPoll,e=>{spErr=e.message;spShow()})})}}}
 
-// night dimming + small random drift each minute against burn-in
-const rnd=()=>Math.round(Math.random()*16-8);
+// night colours (the burn-in drift is in ambient.js)
 function tick(){document.querySelectorAll('[data-at]').forEach(e=>e.textContent=rel(+e.dataset.at));
  const h=+new Date().toLocaleString('en-US',{hour:'2-digit',hourCycle:'h23',timeZone:C.set.tz}),{nightFrom:a,nightTo:b}=C.set;
- document.body.classList.toggle('night',a>b?h>=a||h<b:h>=a&&h<b);
- $('#app').style.transform=`translate(${rnd()}px,${rnd()}px)`}
+ document.body.classList.toggle('night',a>b?h>=a||h<b:h>=a&&h<b)}
 const wl=async()=>{try{await navigator.wakeLock?.request('screen')}catch{}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){wl();refresh()}});
 setInterval(tock,1e3);

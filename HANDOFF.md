@@ -12,6 +12,7 @@ An iPad "StandBy"-style dashboard built as a **static PWA**: vanilla JS, no buil
 | File | Purpose |
 |---|---|
 | `index.html` | Shell: `#bar` (edit toolbar), `#pages`, `#dots`, `#dock`, `#card` (dock button editor), `#tdlg` (theme), `#dlg` (config JSON). Inline `onerror` shows JS errors on screen in red. |
+| `ambient.js` | Moving background, idle page rotation, burn-in drift. Loads after `app.js` and uses its globals. |
 | `app.js` | All logic (dense style). Config is in `localStorage.c` (object `C`: `set`, `pages`, `dock`, `theme`). |
 | `style.css` | Theme comes from CSS variables `--bg --tile --text --sub --accent`, plus derived `--line --ctl --on` (see Design system). |
 | `font/` | Hanken Grotesk variable, Latin, 35 KB, self-hosted, with its OFL license. |
@@ -48,7 +49,12 @@ An iPad "StandBy"-style dashboard built as a **static PWA**: vanilla JS, no buil
     - The full-screen view closes only outside `.ctl`, `.spset` and `.spo`.
 - **Dock:** hot-key buttons (`url` / `shortcut` → `shortcuts://run-shortcut?name=` / `hook` → POST). Editing is a small sheet. Labels show without the emoji; the emoji only shows when a button has no label.
 - **Theme dialog:** 6 presets (Swiss is the default) plus color pickers. **Config dialog:** raw JSON for backup/restore.
-- **Night mode** (22:00–06:00 in the clock's time zone, red tokens) and **burn-in drift** (random ±8 px translate every 60 s).
+- **Ambient mode** (`ambient.js`, settings in `C.set.amb`, edited in the Theme dialog):
+  - A canvas behind the pages draws contour lines driven by wind, with rain or snow. Full-screen scenes (`field`, `rings`, `day`) show the time in a new spot each visit, plus the most relevant line.
+  - After 2 idle minutes `body.idle` hides the dock and page marks and rotates every 30 seconds. `matters()` weighs each tile (event within an hour, new mail or feed item, Claude at 25% or less, wet weather, low battery, music playing); `next()` picks the highest weight x time since last shown, so relevant pages return more often and none starves. Pages that aren't set up almost never show.
+  - The first touch wakes it. If it lands on the ambient screen or the hidden dock, it does nothing else (`eat`). Editing, dialogs and typing block idling. `sessionStorage.lt` keeps the idle time across reloads.
+- **Burn-in:** `drift()` glides everything along a slow path covering 70% of the margin. Measured over a simulated idle hour (screenshots every 30 seconds, average linear brightness per pixel), against the old version left on page 1: hottest pixel 100% to 15%, longest unbroken bright stretch 60 to 2 minutes. If cycling is off, only the drift protects the screen.
+- **Night mode** (22:00–06:00 in the clock's time zone, red tokens).
 - **Wake Lock** when supported.
 
 ## Design system: Swiss Grid (shipped 2026-12-22)
