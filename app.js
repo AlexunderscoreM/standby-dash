@@ -1,9 +1,9 @@
 'use strict';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const DEF={set:{city:'New York',ntfy:'',gid:'',nightFrom:22,nightTo:6,uadded:1,ushrunk:1,v2:1,v3:1,v4:1},
+const DEF={set:{city:'New York',ntfy:'',gid:'',nightFrom:22,nightTo:6,uadded:1,ushrunk:1,v2:1,v3:1,v4:1,v5:1},
  pages:[[{t:'clock',s:'w'},{t:'weather',s:'s'},{t:'cal',s:'s'},{t:'usage',s:'m'}],[{t:'mail',s:'m'},{t:'feed',s:'m'}],[{t:'pace',s:'w'},{t:'today',s:'m'},{t:'stats',s:'m'}],[{t:'dome',s:'w'}]],
- dock:[{i:'💡',l:'Lights',k:'shortcut',v:'Lights'},{i:'🎵',l:'Music',k:'url',v:'music://'},{i:'🏠',l:'Hook',k:'hook',v:'https://example.com/hook'}]};
+ dock:[{i:'💡',l:'Lights',k:'shortcut',v:'Lights'},{i:'🎵',l:'Music',k:'spotify',v:''},{i:'🏠',l:'Hook',k:'hook',v:'https://example.com/hook'}]};
 const PRE={Swiss:{bg:'#000000',tile:'#161616',text:'#ffffff',sub:'#949494',accent:'#f5c400'},Dark:{bg:'#000000',tile:'#1c1c1e',text:'#ffffff',sub:'#8e8e93',accent:'#0a84ff'},Midnight:{bg:'#0b1020',tile:'#161d36',text:'#e8ecff',sub:'#8791b8',accent:'#7c9cff'},Forest:{bg:'#06100a',tile:'#10241a',text:'#e6f4ea',sub:'#7fa38c',accent:'#34c759'},Sunset:{bg:'#14080a',tile:'#2a1216',text:'#fff1e6',sub:'#c49a8a',accent:'#ff9f0a'},Light:{bg:'#f2f2f7',tile:'#ffffff',text:'#1c1c1e',sub:'#6e6e73',accent:'#007aff'}};
 let C;try{C=JSON.parse(localStorage.c)}catch{}C=C||JSON.parse(JSON.stringify(DEF));
 if(C.set.uauto==null)C.set.uauto=true;
@@ -16,6 +16,8 @@ if(!C.set.v2){C.set.v2=1;const P=C.pages;
  if(C.theme&&Object.keys(PRE.Dark).every(k=>C.theme[k]==PRE.Dark[k]))delete C.theme;localStorage.c=JSON.stringify(C)}
 if(!C.set.v3){C.set.v3=1;C.pages.push(JSON.parse(JSON.stringify(DEF.pages[2])));localStorage.c=JSON.stringify(C)}
 if(!C.set.v4){C.set.v4=1;C.pages.splice(1,0,[{t:'dome',s:'w'}]);localStorage.c=JSON.stringify(C)}
+// the Music button now opens the Spotify player
+if(!C.set.v5){C.set.v5=1;const b=C.dock.find(b=>/^music/i.test((b.l||'').trim())||/^(music|spotify):/.test(b.v));if(b){b.k='spotify';b.v=''}else C.dock.push({i:'🎵',l:'Music',k:'spotify',v:''});localStorage.c=JSON.stringify(C)}
 // the commits tile was removed: take it out of saved layouts and let the pace tile fill the gap on the Stats page
 if(C.pages.some(p=>p.some(t=>t.t=='code'))){C.pages=C.pages.map(p=>{if(p.map(t=>t.t+t.s).join()=='pacem,todaym,codem,statsm')p[0].s='w';return p.filter(t=>t.t!='code')});delete C.set.repo;localStorage.c=JSON.stringify(C)}
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,p)=>{const y=rgb(b);return `rgb(${rgb(a).map((v,i)=>Math.round(v+(y[i]-v)*p))})`};
@@ -129,9 +131,9 @@ const L={
 // put the one 3D canvas in the full-screen view if open, else in the dome tile on the current page
 const domeMount=()=>{const a=[...document.querySelectorAll('#pages .globe')],g=$('#zoom .globe')||a.find(x=>+x.closest('.tile').dataset.p==idx())||a[0];
  if(g&&!g.querySelector('canvas'))Dome.mount(g,m=>{const e=g.parentNode.querySelector('.gs');if(e)e.textContent=m})};
-const NAME={clock:'Clock',weather:'Weather',cal:'Calendar',mail:'Mail',feed:'Feed',usage:'Claude usage',pace:'Claude pace',today:'Outside',stats:'My stats',dome:'Weather dome'};
+const NAME={clock:'Clock',weather:'Weather',cal:'Calendar',mail:'Mail',feed:'Feed',usage:'Claude usage',pace:'Claude pace',today:'Outside',stats:'My stats',dome:'Weather dome',music:'Spotify'};
 const ERR={signin:'<p class=si>Tap to sign in to Google</p>',401:'<p class=si>Tap to sign in to Google</p>',gid:'<p>Hold, then tap this tile to add a Google client ID</p>',ntfy:'<p>Hold, then tap this tile to set an ntfy topic</p>'};
-async function load(el){let h;try{h=await L[el.dataset.t]()}catch(e){h=head(NAME[el.dataset.t])+(ERR[e.message]||'<p>Couldn\'t load: '+esc(e.message)+'</p>')}
+async function load(el){let h;try{h=await L[el.dataset.t](el)}catch(e){h=head(NAME[el.dataset.t])+(ERR[e.message]||'<p>Couldn\'t load: '+esc(e.message)+'</p>')}
  if(el._h!==h){el._h=h;el.innerHTML=h}fit(el);if(el.dataset.t=='dome')domeMount()}
 // size the clock to its tile, and drop list rows that would be cut in half
 function fit(el){const c=el.querySelector('.clk');
@@ -142,7 +144,7 @@ const fitAll=()=>document.querySelectorAll('.b').forEach(fit);addEventListener('
 const tock=()=>document.querySelectorAll('.b[data-t=clock]').forEach(load);
 const refresh=()=>document.querySelectorAll('.b').forEach(load);
 
-const FLD={dome:[['city','City'],['domeR','Area around you (metres, 120 to 800)','num']],weather:[['city','City']],clock:[['h24','24-hour clock','check']],cal:[['gid','Google client ID']],mail:[['gid','Google client ID']],feed:[['ntfy','ntfy topic']],stats:[['ntfy','ntfy topic']],today:[['city','City']],pace:[['ntfy','ntfy topic']],usage:[['ntfy','ntfy topic'],['uauto','Auto-check','check'],['urefresh','Check every (minutes)','num'],['uipad','Check on this iPad (Userscripts) instead of PC','check']]};
+const FLD={music:[['sid','Spotify client ID']],dome:[['city','City'],['domeR','Area around you (metres, 120 to 800)','num']],weather:[['city','City']],clock:[['h24','24-hour clock','check']],cal:[['gid','Google client ID']],mail:[['gid','Google client ID']],feed:[['ntfy','ntfy topic']],stats:[['ntfy','ntfy topic']],today:[['city','City']],pace:[['ntfy','ntfy topic']],usage:[['ntfy','ntfy topic'],['uauto','Auto-check','check'],['urefresh','Check every (minutes)','num'],['uipad','Check on this iPad (Userscripts) instead of PC','check']]};
 const back=t=>(FLD[t]||[]).map(([k,l,ty])=>ty=='check'?`<label class=ck><input type=checkbox data-f=${k} ${C.set[k]?'checked':''}> ${l}</label>`:`<label>${l}<input data-f=${k} ${ty=='num'?'type=number min=1 inputmode=numeric':''} value="${esc(C.set[k]||'')}"></label>`).join('')
  +(t=='weather'||t=='today'||t=='dome'?'<button class=loc>Use my location</button>':'')+(t=='cal'||t=='mail'?'<button class=gsi>Sign in to Google</button>':'')+'<button class="ok go">Done</button>';
 const idx=()=>Math.round($('#pages').scrollLeft/$('#pages').clientWidth)||0;
@@ -151,15 +153,15 @@ function render(){
  C.pages=C.pages.map(p=>p.filter(t=>L[t.t])); // drops tiles whose type no longer exists
  $('#pages').innerHTML=C.pages.map((p,pi)=>`<section>${p.map((t,i)=>`<div class="tile ${t.s} T-${t.t}" data-p=${pi} data-i=${i}><i class=sz>${t.s.toUpperCase()}</i><i class=rm>✕</i><div class=in><div class=f><div class=b data-t=${t.t}></div></div><div class='f bk'>${back(t.t)}</div></div></div>`).join('')}</section>`).join('');
  $('#dots').innerHTML=C.pages.map(()=>'<b></b>').join('');
- $('#dock').innerHTML=C.dock.map((b,i)=>`<button data-k=${i}>${esc(b.l||b.i)}</button>`).join('');
+ $('#dock').innerHTML=C.dock.map((b,i)=>`<button data-k=${i}>${esc(b.l||b.i)}${b.k=='spotify'?'<span class=np></span>':''}</button>`).join('');np();
  dots();refresh()}
 $('#pages').onscroll=()=>{dots();domeMount()};
 
 const edit=on=>{document.body.classList.toggle('edit',on);$('#bar').hidden=!on;if(!on){$('#card').hidden=true;document.querySelectorAll('.flipped').forEach(t=>t.classList.remove('flipped'));refresh()}fitAll()};
-function fire(b){if(b.k=='hook')fetch(b.v,{method:'POST',mode:'no-cors'}).catch(()=>{});
+function fire(b){if(b.k=='spotify')return zoomTo('music');if(b.k=='hook')fetch(b.v,{method:'POST',mode:'no-cors'}).catch(()=>{});
  else location.href=b.k=='shortcut'?'shortcuts://run-shortcut?name='+encodeURIComponent(b.v):b.v}
 function editBtn(i){const b=C.dock[i]||{i:'⭐',l:'',k:'url',v:''},c=$('#card');
- c.innerHTML=`<input id=ci value="${esc(b.i)}" maxlength=4 placeholder=Icon><input id=cl placeholder=Label value="${esc(b.l)}"><select id=ck>${['url','shortcut','hook'].map(k=>`<option ${k==b.k?'selected':''}>${k}</option>`).join('')}</select><input id=cv placeholder="URL / Shortcut name / webhook URL" value="${esc(b.v)}"><div><button id=cs>Save</button><button id=cd>Delete</button><button id=cx>Cancel</button></div>`;
+ c.innerHTML=`<input id=ci value="${esc(b.i)}" maxlength=4 placeholder=Icon><input id=cl placeholder=Label value="${esc(b.l)}"><select id=ck>${['url','shortcut','hook','spotify'].map(k=>`<option ${k==b.k?'selected':''}>${k}</option>`).join('')}</select><input id=cv placeholder="URL / Shortcut name / webhook URL" value="${esc(b.v)}"><div><button id=cs>Save</button><button id=cd>Delete</button><button id=cx>Cancel</button></div>`;
  c.hidden=false;c.style.animation='none';c.offsetWidth;c.style.animation='';
  const done=()=>{c.hidden=true;save();render()};
  $('#cs').onclick=()=>{if(!$('#ci').value)return;C.dock[i]={i:$('#ci').value,l:$('#cl').value,k:$('#ck').value,v:$('#cv').value};done()};
@@ -167,10 +169,11 @@ function editBtn(i){const b=C.dock[i]||{i:'⭐',l:'',k:'url',v:''},c=$('#card');
  $('#cx').onclick=()=>c.hidden=true}
 
 // tap a tile to see it full screen; tap again to go back
-function zoom(tl){const z=$('#zoom'),src=tl&&tl.querySelector('.b');z.hidden=!src;if(!src){z.innerHTML='';return domeMount()}
- const ty=src.dataset.t=='weather'?'dome':src.dataset.t; // weather opens as the dome
+function zoom(tl){const src=tl&&tl.querySelector('.b');if(src)return zoomTo(src.dataset.t=='weather'?'dome':src.dataset.t,src); // weather opens as the dome
+ $('#zoom').hidden=true;$('#zoom').innerHTML='';domeMount()}
+function zoomTo(ty,src={}){const z=$('#zoom');z.hidden=false;
  z.innerHTML=`<div class="tile l T-${ty}"><div class=f><div class=b data-t=${ty}></div></div></div><button>Close</button>`;
- const b=z.querySelector('.b');if(ty=='dome')return load(b);b.innerHTML=b._h=src._h||'';fit(b);if(!src._h)load(b)}
+ const b=z.querySelector('.b');if(ty=='dome'||ty=='music'){if(ty=='music')spPoll();return load(b)}b.innerHTML=b._h=src._h||'';fit(b);if(!src._h)load(b)}
 // drag to turn the dome in the full-screen view
 {let x0=null,mv=0;const z=$('#zoom');z.addEventListener('pointerdown',e=>{mv=0;x0=e.target.closest('.scene')?e.clientX:null});
  z.addEventListener('pointermove',e=>{if(x0==null)return;const d=e.clientX-x0;if(mv||Math.abs(d)>6){mv=1;Dome.turn(d);x0=e.clientX}});
@@ -178,7 +181,7 @@ function zoom(tl){const z=$('#zoom'),src=tl&&tl.querySelector('.b');z.hidden=!sr
 addEventListener('keydown',e=>{if(e.key=='Escape')zoom()});
 
 $('#app').addEventListener('click',e=>{
- if(e.target.closest('#zoom')){const x=e.target;return x.closest('.uv')?runUsage(true):x.closest('.ur')?runUsage():x.closest('.si')?signIn():zoom()}
+ if(e.target.closest('#zoom')){const x=e.target;if(x.closest('.ctl,.spset,.spo'))return spTap(x);return x.closest('.uv')?runUsage(true):x.closest('.ur')?runUsage():x.closest('.si')?signIn():zoom()}
  const ed=document.body.classList.contains('edit'),tl=e.target.closest('.tile'),bt=e.target.closest('#dock button');
  if(bt)return ed?editBtn(+bt.dataset.k):(bt.classList.add('hit'),setTimeout(()=>bt.classList.remove('hit'),500),fire(C.dock[+bt.dataset.k]));
  if(!tl)return;
@@ -198,6 +201,7 @@ $('#app').addEventListener('click',e=>{
   else if(x.closest('.bk'))return;
   else{tl.classList.add('flipped');setTimeout(()=>tl.querySelector('.bk').scrollIntoView({block:'nearest',inline:'nearest'}),460);return}
   save();render()}
+ else if(e.target.closest('.ctl,.spo'))spTap(e.target);
  else if(e.target.closest('.uv'))runUsage(true);
  else if(e.target.closest('.ur'))runUsage();
  else if(tl.querySelector('.si'))signIn().then(refresh,e=>alert('Sign-in failed: '+e.message));
@@ -255,6 +259,53 @@ function runUsage(visible){if(!C.set.ntfy&&!C.set.uipad)return;localStorage.ul=D
   [25e3,6e4].forEach(t=>setTimeout(uload,t))}}
 setInterval(()=>{if(!C.set.uauto||(C.set.uipad&&!(+document.documentElement.dataset.dashus>=11))||document.hidden||document.body.classList.contains('edit')||!document.querySelector('.b[data-t=usage]'))return;
  if(Date.now()-(+localStorage.ul||0)>=Math.max(1,+C.set.urefresh||2)*6e4){if(C.set.uipad)runUsage();else{localStorage.ul=Date.now();uload()}}},15e3); // PC mode: the PC checks by itself, so only re-read its results
+
+// Spotify: sign-in with PKCE (no secret, no server). Token in localStorage.sp {t: access, e: expiry, r: refresh}; never part of the config backup
+let sp=null,now,spErr='',spN=0,spT=0,spJob;try{sp=JSON.parse(localStorage.sp)}catch{}
+// now: undefined = not read yet, null = nothing playing, else {id,name,by,img,uri,len,pos,at,on,dev}
+const SPU=location.origin+location.pathname,b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+async function spSignIn(){const v=b64(crypto.getRandomValues(new Uint8Array(48))),st=b64(crypto.getRandomValues(new Uint8Array(12)));localStorage.ss=JSON.stringify({v,st});
+ location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:C.set.sid,response_type:'code',redirect_uri:SPU,state:st,code_challenge_method:'S256',
+  code_challenge:b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))),scope:'user-read-playback-state user-modify-playback-state'})}
+async function spToken(o){const q=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams({client_id:C.set.sid,...o})}),d=await q.json().catch(()=>({}));
+ if(!q.ok){if(d.error=='invalid_grant'){sp=null;delete localStorage.sp;throw Error('Spotify signed you out. Connect again.')}throw Error('Spotify sign-in failed: '+(d.error_description||q.status))}
+ sp={t:d.access_token,e:Date.now()+d.expires_in*1e3-6e4,r:d.refresh_token||(sp&&sp.r)};localStorage.sp=JSON.stringify(sp)}
+async function spApi(path,method='GET',again){
+ if(sp.e<Date.now()){spJob=spJob||spToken({grant_type:'refresh_token',refresh_token:sp.r}).finally(()=>spJob=0);await spJob}
+ const q=await fetch('https://api.spotify.com/v1/me/player'+path,{method,headers:{Authorization:'Bearer '+sp.t}});
+ if(q.status==401&&!again){sp.e=0;return spApi(path,method,1)}
+ if(q.status==429){spT=Date.now()+(+q.headers.get('Retry-After')||60)*1e3;throw Error('Spotify asked for a short break')}
+ const d=await q.json().catch(()=>null);
+ if(!q.ok)throw Error(q.status==404?'Start a song in the Spotify app first, then control it here':(d&&d.error&&d.error.message)||'Spotify error '+q.status);
+ return d}
+async function spPoll(){if(!sp||!C.set.sid)return spShow();const n=++spN;spT=Date.now()+($('.b[data-t=music]')?5e3:15e3);
+ try{const d=await spApi('?additional_types=track,episode');if(n!=spN)return;const i=d&&d.item;
+  now=!d||(!i&&d.currently_playing_type!='ad')?null:{id:i?i.id||i.uri:'ad',name:i?i.name:'Advertisement',by:i?(i.artists||[]).map(a=>a.name).join(', ')||(i.show||{}).name||'':'',
+   img:(((i&&(i.album||i).images)||[])[0]||{}).url||'',uri:i?i.uri:'spotify:',len:i?i.duration_ms:0,pos:d.progress_ms||0,at:Date.now(),on:d.is_playing,dev:(d.device||{}).name||''};spErr=''}
+ catch(e){if(n!=spN)return;spErr=e instanceof TypeError?'Can\'t reach Spotify, trying again':e.message}
+ spShow()}
+const spPos=()=>Math.min(now.len,now.pos+(now.on?Date.now()-now.at:0)),ms=t=>{t=Math.floor(t/1e3);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+const spShow=()=>{document.querySelectorAll('.b[data-t=music]').forEach(b=>{if(!b.contains(document.activeElement)||document.activeElement.tagName!='INPUT')load(b).then(spBar)});np()};
+function np(){document.querySelectorAll('.np').forEach(e=>e.textContent=sp&&now&&now.on?now.name+(now.by?', '+now.by:''):'')}
+function spBar(){if(!now)return;const p=spPos();document.querySelectorAll('.bar i').forEach(e=>e.style.width=(now.len?p/now.len*100:0)+'%');document.querySelectorAll('.pos').forEach(e=>e.textContent=ms(p))}
+const IC={previous:'M6 5h2v14H6zM19 5v14L9 12z',next:'M16 5h2v14h-2zM5 5v14l10-7z',play:'M7 4v16l13-8z',pause:'M6 4h4v16H6zM14 4h4v16h-4z'};
+const spBtn=(k,l)=>`<button data-sp=${k} aria-label="${l}"><svg viewBox="0 0 24 24"><path d="${IC[k]}"/></svg></button>`;
+L.music=async el=>{
+ if(!sp||!C.set.sid)return head('Spotify')+(!el.closest('#zoom')?'<p>Tap to connect Spotify</p>':`<div class=spset><p class=si>Connect Spotify</p><p>1. At developer.spotify.com/dashboard, create an app and choose Web API.</p><p>2. Add this redirect address to it:</p><p class=uri>${esc(SPU)}</p><p>3. Paste the app's client ID here.</p><input id=sid aria-label="Spotify client ID" placeholder="Client ID" autocomplete=off autocapitalize=off spellcheck=false value="${esc(C.set.sid||'')}"><button class=go data-sp=connect>Connect</button>${spErr?`<p class=er>${esc(spErr)}</p>`:''}</div>`);
+ const er=spErr?`<p class=er>${esc(spErr)}</p>`:'',open=u=>`<a class=spo href="${esc(u)}">Open Spotify</a>`;
+ if(!now)return head('Spotify')+(now===null?'<div class=mid>Nothing playing</div><p>Start a song on any device and it shows up here.</p>':spErr?'':'<p>Connecting…</p>')+er+open('spotify:');
+ return head('Spotify',esc(now.dev))+`<div class=mus><div class=cov>${now.img?`<img src="${esc(now.img)}" alt="">`:''}</div><div class=inf><div class=ti>${esc(now.name)}</div><p class=by>${esc(now.by)}</p>${er}<div class=bar><i></i></div><div class=tms><span class=pos></span><span>${now.len?ms(now.len):''}</span></div><div class=ctl>${spBtn('previous','Previous')+(now.on?spBtn('pause','Pause'):spBtn('play','Play'))+spBtn('next','Next')}</div>${open(now.uri)}</div></div>`};
+async function spTap(x){const b=x.closest('[data-sp]'),k=b&&b.dataset.sp;if(!k)return;
+ if(k=='connect'){const v=$('#sid').value.trim();if(!/^[0-9a-z]{32}$/i.test(v)){spErr='That doesn\'t look like a client ID. It has 32 letters and numbers.';document.activeElement.blur();C.set.sid=v;return spShow()}C.set.sid=v;save();return spSignIn()}
+ const n=++spN;spErr='';if(k=='play'||k=='pause'){now.pos=spPos();now.at=Date.now();now.on=k=='play';spShow()}
+ try{await spApi('/'+k,k=='play'||k=='pause'?'PUT':'POST');setTimeout(()=>n==spN&&spPoll(),500)}
+ catch(e){const m=e instanceof TypeError?'Can\'t reach Spotify':e.message;await spPoll();spErr=m;spShow()}}
+setInterval(()=>{if(document.hidden||!sp)return;spBar();if(now&&now.on&&now.len&&spPos()>=now.len&&spT-Date.now()>1500&&spT-Date.now()<16e3)spT=Date.now()+1500;if(Date.now()>=spT)spPoll()},1e3);
+// back from Spotify's sign-in page
+{const q=new URLSearchParams(location.search);let s={};try{s=JSON.parse(localStorage.ss)||{}}catch{}
+ if(q.get('state')&&(q.get('code')||q.get('error'))){history.replaceState(null,'',location.pathname);
+  if(q.get('state')==s.st){delete localStorage.ss;setTimeout(()=>{zoomTo('music');if(q.get('error')){spErr='Spotify access was not allowed.';return spShow()}
+   spToken({grant_type:'authorization_code',code:q.get('code'),redirect_uri:SPU,code_verifier:s.v}).then(spPoll,e=>{spErr=e.message;spShow()})})}}}
 
 // night dimming + small random drift each minute against burn-in
 const rnd=()=>Math.round(Math.random()*16-8);

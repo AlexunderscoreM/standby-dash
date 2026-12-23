@@ -41,6 +41,11 @@ An iPad "StandBy"-style dashboard built as a **static PWA**: vanilla JS, no buil
     - Set `Dome.now = () => time` to test other times of day.
     - overpass-api.de resets connections from the cloud build environment, so the live download is **unverified**. Rendering was tested with real buildings from Overture Maps (S3) converted to the same shape. Frame rate on the real iPad is also unverified.
 - **Tap a tile** (outside edit mode) to see it full screen (`zoom()`, `#zoom`).
+  - `music` ("Spotify"): what's playing on any of the user's devices, with previous / play / next. Opened by a dock button of kind `spotify` (the old Music button was converted once, `C.set.v5`), or added as a tile.
+    - **Sign-in:** Authorization Code with PKCE, no secret. The client ID is `C.set.sid`. The token is in `localStorage.sp` and never in the config backup. The redirect address is the page's own URL and must match the Spotify app exactly.
+    - Checked in December 2026: the player endpoints are in the Personal tier, CORS allows the GitHub Pages address, and refresh tokens last 6 months (`invalid_grant` shows Connect again). A real sign-in is **unverified**.
+    - **Updates:** `spPoll()` reads `/v1/me/player` every 5 seconds while a Spotify view exists, otherwise every 15 (the dock shows the song title), and never while the app is hidden. It waits when Spotify answers 429. The progress bar moves locally in between.
+    - The full-screen view closes only outside `.ctl`, `.spset` and `.spo`.
 - **Dock:** hot-key buttons (`url` / `shortcut` → `shortcuts://run-shortcut?name=` / `hook` → POST). Editing is a small sheet. Labels show without the emoji; the emoji only shows when a button has no label.
 - **Theme dialog:** 6 presets (Swiss is the default) plus color pickers. **Config dialog:** raw JSON for backup/restore.
 - **Night mode** (22:00–06:00 in the clock's time zone, red tokens) and **burn-in drift** (random ±8 px translate every 60 s).

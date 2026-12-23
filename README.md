@@ -21,6 +21,14 @@ Limit: tokens last about 1h, so a Google tile shows "Tap to sign in" again after
 A 3D model of the real buildings around you, under a glass dome that shows the current weather and time of day. Edit mode → tap the dome → **Use my location** for your own street (otherwise it uses the centre of your city), and set how many metres around you to show. Tap it for full screen, then drag to turn it.
 Your coordinates are sent to OpenStreetMap's map server to fetch the buildings and are stored only on that device. Map data © OpenStreetMap contributors. Buildings are plain blocks; missing ones can be added at openstreetmap.org.
 
+## Spotify
+The **Music** button shows what's playing and controls it. It needs your own free Spotify app (Spotify requires the owner to have Premium):
+1. At developer.spotify.com/dashboard, create an app and choose **Web API**.
+2. Add your dashboard's address as the redirect URI, exactly as the Music screen shows it (including the last `/`).
+3. Copy the client ID, tap **Music** on the dashboard, paste it and tap **Connect**. You never need the client secret.
+
+Sign in once on each device; Spotify asks again after 6 months. Playback has to be started in Spotify first.
+
 ## My stats (numbers from your iPhone or iPad)
 The **My stats** tile shows any number you send to your ntfy topic with `-stats` on the end. Write the message as a name, a number and an optional unit: `iPhone battery 82%`, `Steps 6412`, `Sleep 7.2 hr`.
 
