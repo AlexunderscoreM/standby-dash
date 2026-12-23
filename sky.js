@@ -128,11 +128,11 @@ const LIM=[[-18,6.2],[-12,4.8],[-9,3],[-6,1.2],[-3,-1.2],[0,-4],[6,-5.2]],limit=
 /* ---- drawing, called by dome.js ---- */
 const PROG={
  star:[`attribute vec3 p,c;attribute vec2 k;uniform mat4 M;uniform mat3 H;uniform vec3 eye;uniform float lim,px,deg,veil,far_;varying vec3 C;varying float A,S;void main(){vec3 v=H*p;gl_Position=M*vec4(v,1.);C=c;S=k.y;
-   float a=clamp((lim-k.x)*.45+.12,0.,1.)*smoothstep(0.,.06,v.y)*veil;if(far_>.5&&dot(v,eye)>.995)a=0.;
-   if(S>0.){gl_PointSize=min(S*deg,120.);A=a*.4;}else{float b=clamp((5.-k.x)/6.5,0.,1.);gl_PointSize=px*(2.7+9.*b*b);A=a*(.62+.38*smoothstep(4.5,1.5,k.x));}if(a<=0.)gl_Position=vec4(2.,2.,2.,1.);}`,
-  `varying vec3 C;varying float A,S;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float a=S>0.?(1.-r)*(1.-r):smoothstep(1.,.45,r)*.55+smoothstep(.55,.2,r)*.45;gl_FragColor=fin(C,a*A);}`],
+   float a=clamp((lim-k.x)*.45+.12,0.,1.)*smoothstep(0.,.06,v.y)*veil;if(far_>.5&&dot(v,eye)>.995)a*=.8;
+   if(S>0.){gl_PointSize=min(S*deg,120.);A=a*.4;}else{float b=clamp((5.-k.x)/6.5,0.,1.);gl_PointSize=px*(7.+27.*b*b);A=a*(.6+.4*smoothstep(4.5,1.5,k.x));}if(a<=0.)gl_Position=vec4(2.,2.,2.,1.);}`,
+  `varying vec3 C;varying float A,S;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float q=1.-r,core=smoothstep(.36,.1,r),a=S>0.?q*q:min(1.,core+.75*q*q*q+.2*q);gl_FragColor=fin(mix(C,vec3(1.),S>0.?0.:core*.55),a*A);}`],
  ln:[`attribute vec3 p;attribute float a;uniform mat4 M;uniform mat3 H;uniform vec3 eye;varying float A,Y,E;void main(){vec3 v=H*p;gl_Position=M*vec4(v,1.);A=a;Y=v.y;E=dot(v,eye);}`,
-  `uniform vec3 cl;uniform float op,far_;varying float A,Y,E;void main(){if(Y<0.||(far_>.5&&E>.98))discard;gl_FragColor=fin(cl,A*op*smoothstep(0.,.12,Y));}`],
+  `uniform vec3 cl;uniform float op,far_;varying float A,Y,E;void main(){if(Y<0.)discard;gl_FragColor=fin(cl,A*op*(far_>.5&&E>.98?.6:1.)*smoothstep(0.,.12,Y));}`],
  moon:[`attribute vec3 p;uniform mat4 M;uniform float px;void main(){gl_Position=M*vec4(p,1.);gl_PointSize=px;}`,
   `uniform vec3 L;uniform float op;void main(){vec2 d=(gl_PointCoord-.5)*2.;d.y=-d.y;float r=dot(d,d);if(r>1.)discard;float l=smoothstep(-.03,.12,dot(vec3(d,sqrt(1.-r)),L));gl_FragColor=fin(mix(vec3(.13,.14,.17),vec3(.97,.95,.9),l),op*(.35+.65*l)*smoothstep(1.,.86,r));}`]};
 const tint=b=>b<0?[.72,.82,1]:b<.3?[.88,.93,1]:b<.6?[1,.98,.92]:b<1?[1,.9,.72]:b<1.4?[1,.78,.52]:[1,.64,.4],I3=[1,0,0,0,1,0,0,0,1];
@@ -141,12 +141,12 @@ function buffers(up){upl=up;stamp=0;const S=[];star.forEach(s=>S.push(...s.v,...
  const g=(l,b)=>{l*=RAD;b*=RAD;const x=cos(b)*cos(l),y=cos(b)*sin(l),z=sin(b);return[-.0548756*x+.4941094*y-.867666*z,-.8734371*x-.4448296*y-.1980764*z,-.4838350*x+.7469822*y+.4559838*z]},W=[];
  for(let r=0;r<14;r++)for(let i=0;i<72;i++){const q=(a,b)=>[...g((i+a)%72*5,(r+b)*4-28),+MW[(r+b)*72+(i+a)%72]/9];if(+MW[r*72+i]||+MW[r*72+(i+1)%72]||+MW[(r+1)*72+i]||+MW[(r+1)*72+(i+1)%72])W.push(...q(0,0),...q(1,0),...q(1,1),...q(0,0),...q(1,1),...q(0,1))}up('mw',W)}
 function calc(t){if(Math.abs(t-stamp)<2e4&&B.key==LAT+','+LON)return;stamp=t;const R=PH(t);H9=[R[0][0],R[1][0],R[2][0],R[0][1],R[1][1],R[2][1],R[0][2],R[1][2],R[2][2]];const m=moonAt(t),s=sunAt(t),e=Math.acos(clamp(dot(m.v,s),-1,1));
- B={key:LAT+','+LON,R,sun:s,moon:m,elong:e,lit:(1-cos(e))/2,P:{},mets:mets.filter(o=>active(o,t))};const S=[],K=[];Object.keys(PF).forEach(n=>{const p=B.P[n]=planetAt(n,t);S.push(...p.v,...PF[n][0],Math.min(p.mag,5),0)});
+ B={key:LAT+','+LON,R,sun:s,moon:m,elong:e,lit:(1-cos(e))/2,P:{},mets:mets.filter(o=>active(o,t))};const S=[],K=[];Object.keys(PF).forEach(n=>{const p=B.P[n]=planetAt(n,t);S.push(...p.v,...PF[n][0],Math.min(p.mag,5),0)});S.push(...m.v,.9,.92,1,-12,9*Math.max(.35,B.lit)); // the last one is the glow around the Moon
  B.mets.forEach(o=>{const v=app(R,o.v),x=norm([v[2],0,-v[0]]),y=[v[1]*x[2],v[2]*x[0]-v[0]*x[2],-v[1]*x[0]];for(let i=0;i<8;i++){const a=i*Math.PI/4;[[.02,0],[.055+.02*(i%2),.9]].forEach(([r,al])=>K.push(...norm(v.map((c,j)=>c+r*(cos(a)*x[j]+sin(a)*y[j]))),al))}});
  if(upl){upl('wand',S);upl('rad',K);upl('moonp',m.v)}}
 const dirOf=o=>o.k=='sun'?B.sun:o.k=='moon'?B.moon.v:o.k=='planet'?B.P[o.n].v:app(B.R,o.v),magOf=o=>o.k=='planet'?B.P[o.n].mag:o.mag;
 // screen position of a direction, or null if it isn't in the picture
-function proj(v){if(!cam||v[1]<=0)return null;const M=cam.M;if(!cam.inn&&dot(v,cam.eye)>.995)return null;const w=M[3]*v[0]+M[7]*v[1]+M[11]*v[2]+M[15];if(w<=.02)return null;const x=(M[0]*v[0]+M[4]*v[1]+M[8]*v[2]+M[12])/w,y=(M[1]*v[0]+M[5]*v[1]+M[9]*v[2]+M[13])/w;return Math.abs(x)>1||Math.abs(y)>1?null:[(x+1)/2*cam.w,(1-y)/2*cam.h]}
+function proj(v){if(!cam||v[1]<=0)return null;const M=cam.M;const w=M[3]*v[0]+M[7]*v[1]+M[11]*v[2]+M[15];if(w<=.02)return null;const x=(M[0]*v[0]+M[4]*v[1]+M[8]*v[2]+M[12])/w,y=(M[1]*v[0]+M[5]*v[1]+M[9]*v[2]+M[13])/w;return Math.abs(x)>1||Math.abs(y)>1?null:[(x+1)/2*cam.w,(1-y)/2*cam.h]}
 // looking around: azimuth and height of the middle of the picture, and the zoom (degrees across the short side)
 let az=0,el=26*RAD,fov=62,vaz=0,vel=0,goal=null,tick=0,drag=null;
 function look(w,h,az_=az,el_=el){const asp=w/h,t=Math.tan(fov*RAD/2),f=asp<1?asp/t:1/t,ca=cos(az_),sa=sin(az_),cp=cos(el_),sp=sin(el_),x=[ca,0,sa],y=[-sa*sp,cp,ca*sp],z=[-sa*cp,-sp,ca*cp];
@@ -157,19 +157,19 @@ const ray=(c,px,py,w,h)=>{const a=(px/w*2-1)*c.asp/c.f,b=(1-py/h*2)/c.f;return n
 function follow(g,px,py){const w=host.clientWidth,h=host.clientHeight;for(let i=0;i<5;i++){const v=ray(look(w,h),px,py,w,h),e=Math.asin(clamp(v[1],-1,1)),a=Math.atan2(v[0],-v[2]),da=wrap(g.a-a);az=wrap(az+clamp(da,-.35,.35)*(Math.abs(e)>1.45?.3:1));el=clamp(el+clamp(g.e-e,-.35,.35),-4*RAD,Math.PI/2)}}
 const inside=()=>on&&host&&!host._mini&&!host._min;
 // dome.js asks at the start of each picture; null means the ordinary view from outside
-function frame(w,h,la,lo){if(la!=null&&(la!=LAT||lo!=LON)){LAT=la;LON=lo;ng=null;stamp=0;pick=null;listed=''}
+function frame(w,h,la,lo){if(la!=null&&(la!=LAT||lo!=LON)){if(!az&&!goal)az=la<0?0:Math.PI;LAT=la;LON=lo;ng=null;stamp=0;pick=null;listed=''}
  const n=performance.now(),dt=Math.min(.1,(n-tick)/1e3);tick=n;if(!inside()){calc(NOW());return null}
  if(goal){const k=1-Math.exp(-dt*7),da=wrap(goal[0]-az),de=goal[1]-el;az=wrap(az+da*k);el+=de*k;if(Math.abs(da)+Math.abs(de)<.003||still()){az=goal[0];el=goal[1];goal=null}}
  else if(!drag&&(vaz||vel)){az=wrap(az+vaz*dt);el=clamp(el+vel*dt,-4*RAD,Math.PI/2);const k=Math.exp(-dt*3.6);vaz*=k;vel*=k;if(Math.abs(vaz)+Math.abs(vel)<.01)vaz=vel=0}
  const T=when();calc(T.t);const c=look(w,h);return{M:c.M,G:c.G,t:T.t}}
 const still=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 function draw(d){const{gl,use,draw:go,M,eye,w,h,dpr,cover,red,inn}=d;cam={M,eye,w,h,inn};const alt=Math.asin(clamp(B.sun[1],-1,1))/RAD,veil=inn?1:Math.max(0,1-cover*1.05),lim=limit(alt),tile=host&&host._tile;cam.lim=lim;cam.veil=veil;cam.alt=alt;
- const U={M,eye:eye||[0,0,0],red,H:H9,far_:inn?0:1,lim,veil,px:dpr*(inn?1.15:clamp(h/800,.55,1)),deg:h*dpr/(inn?fov:75)};
+ const U={M,eye:eye||[0,0,0],red,H:H9,far_:inn?0:1,lim,veil,px:dpr*(inn?1.15+1.05*clamp((h-150)/350,0,1):clamp(h/800,.55,1)),deg:h*dpr/(inn?fov:75)};
  const night=clamp((-6-alt)/8,0,1)*veil,L4=[['p',3],['a',1]],S8=[['p',3],['c',3],['k',2]];
  if(night>.02){go(use('ln',{...U,cl:[.62,.7,.92],op:night*.2}),'mw',L4,4,gl.TRIANGLES);if(inn||!tile)go(use('ln',{...U,cl:[.72,.78,.9],op:night*(inn?.75:.5)}),'lines',L4,4,gl.LINES)}
  if(lim>-2&&veil>.02)go(use('star',U),'stars',S8,8,gl.POINTS);go(use('star',{...U,H:I3,px:U.px*1.25}),'wand',S8,8,gl.POINTS);
  if(night>.02&&B.mets.length&&(inn||!tile))go(use('ln',{...U,H:I3,cl:[1,.9,.6],op:night}),'rad',L4,4,gl.LINES);
- const m=B.moon.v;if(m[1]>0&&(inn||dot(m,eye)<.995)){const s=B.sun,k=dot(s,m),q=norm(s.map((x,i)=>x-k*m[i])),a=proj(m),b=proj(norm(m.map((x,i)=>x+q[i]*.01)))||a,an=a&&Math.atan2(a[1]-b[1],b[0]-a[0]),e=sin(B.elong);
+ const m=B.moon.v;if(m[1]>0){const s=B.sun,k=dot(s,m),q=norm(s.map((x,i)=>x-k*m[i])),a=proj(m),b=proj(norm(m.map((x,i)=>x+q[i]*.01)))||a,an=a&&Math.atan2(a[1]-b[1],b[0]-a[0]),e=sin(B.elong);
   if(a)go(use('moon',{M,red,px:moonPx()*2*dpr,op:(alt>0?.75:1)*Math.max(.12,veil),L:[cos(an)*e,sin(an)*e,-cos(B.elong)]}),'moonp',[['p',3]],3,gl.POINTS)}
  paint()}
 const moonPx=()=>cam.inn?clamp(cam.h*.02*62/fov,10,34):clamp(cam.h*.017,5,13);
@@ -235,8 +235,8 @@ function shape(){if(!host)return;const s=host.parentNode,w=s.clientWidth,h=s.cli
  // on the page only the dome itself can be dragged, so the space around it still swipes
  let g='';if(!inn&&host._tile){const H=host.clientHeight,W=host.clientWidth,d=Math.min(H*.98,W*.9);g=`width:${d}px;height:${Math.min(H,d*.9)}px;left:${(W-d)/2}px;top:${Math.max(0,(H-d*.9)/2)}px;right:auto;bottom:auto`}if(grab._c!==g){grab._c=g;grab.style.cssText=g}}
 function choose(o,turn){sel=o;mode=null;dirty=1;if(o&&turn&&inside()){const T=when();if(altOf(o,T.t)<=2){const b=best(o,T.n);if(b)pick=b.t}stamp=0;calc(when().t);const v=dirOf(o);vaz=vel=0;goal=[Math.atan2(v[0],-v[2]),clamp(Math.asin(v[1]),12*RAD,85*RAD)]}ui()}
-function toggle(v){on=v==null?!on:v;try{localStorage.sky=on?1:''}catch{}if(on&&typeof Dome!='undefined'){az=wrap(-Dome.info.yaw);el=26*RAD;vaz=vel=0}sel=null;goal=null;mode=null;dirty=1;shape();ui()}
-on=!!localStorage.sky;
+function toggle(v){on=v==null?!on:v;try{localStorage.sky=on?1:0}catch{}if(on&&typeof Dome!='undefined'){az=wrap(-Dome.info.yaw);el=26*RAD;vaz=vel=0}sel=null;goal=null;mode=null;dirty=1;shape();ui()}
+on=localStorage.sky!=='0'; // the sky is what page 2 opens with, unless the dome was chosen
 
 // dragging. Sky: the point under the finger stays under it, then glides to rest. Dome: turns it, as before
 const pts=new Map(),xy=e=>{const r=host.getBoundingClientRect(),k=r.width/host.clientWidth||1;return[(e.clientX-r.left)/k,(e.clientY-r.top)/k]};let moved=0,pinch=0,sliding=0;

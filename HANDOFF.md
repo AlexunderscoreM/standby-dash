@@ -17,9 +17,9 @@ An iPad "StandBy"-style dashboard built as a **static PWA**: vanilla JS, no buil
 | `song.js` | Looks a song up (LRCLIB, Apple search and clip, Wikipedia; all without keys) and splits the clip into 4 parts (`Song.split`). Wikipedia answers 429 to shared cloud addresses. |
 | `beat.js` | Equalizer in 4 parts. Source order: microphone (`Ear`), the song's clip looped on the beat, tempo only, calm wave. One delay per song. State in `localStorage.bt`. The microphone is untested on the real iPad. |
 | `lyrics.js` | Lyrics and About panel in the full-screen Spotify view. |
-| `mail.js` | Swipe an email left: Gmail `messages.modify`, needs scope `gmail.modify`. |
+| `mail.js` | Slide an email left: leaves the list, Gmail `messages.modify` marks it read (scope `gmail.modify`). IDs Gmail has not been told about wait in `localStorage.mg`. |
 | `focus.js` | Focus timer. Real clock times, so it survives reloads and sleep; state and defaults in its header. |
-| `sky.js` | The real sky in the dome: star, constellation and Milky Way data (licences at the top), Sun, Moon and planet positions, labels, taps, info panel, look-around view. Loads after `dome.js`. |
+| `sky.js` | The real sky in the dome (the sky view is what page 2 opens with; `localStorage.sky` = 0 means the dome was chosen): star, constellation and Milky Way data (licences at the top), Sun, Moon and planet positions, labels, taps, info panel, look-around view. Loads after `dome.js`. |
 | `near.js` | Cursor proximity outlines (mouse/trackpad only). |
 | `ambient.js` | Moving background, idle page rotation, burn-in drift. Loads after `app.js` and uses its globals. |
 | `app.js` | All logic (dense style). Config is in `localStorage.c` (object `C`: `set`, `pages`, `dock`, `theme`). |

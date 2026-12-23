@@ -50,7 +50,7 @@ const tm=d=>{const p=parts(d);return p.hour+':'+p.minute+(p.dayPeriod?' '+p.dayP
 const head=(l,x='',btn='')=>`<h3><span>${l}</span><em class=x>${x}</em>${btn}</h3>`;
 const rel=at=>{const m=Math.round((at-Date.now())/6e4);return m<=0?'now':m<60?`in ${m} min`:m<720?`in ${Math.round(m/60)} hr`:''};
 // rows: [label, text, start time for a live countdown]; the first one is the hero
-const rows=a=>`<div class=rows>${a.map(([b,t,at],i)=>`<div class="r${i?'':' n'}"><b>${esc(b)}</b><span>${esc(t)}</span>${at?`<i data-at=${at}>${rel(at)}</i>`:''}</div>`).join('')}</div>`;
+const rows=a=>`<div class=rows>${a.map(([b,t,at,m],i)=>`<div class="r${i?'':' n'}"${m?` data-m="${esc(m)}"`:''}><b>${esc(b)}</b><span>${esc(t)}</span>${at?`<i data-at=${at}>${rel(at)}</i>`:''}</div>`).join('')}</div>`;
 const geo=async()=>{const s=C.set;if(s.geo?.q!==s.city){const r=(await J('https://geocoding-api.open-meteo.com/v1/search?count=1&name='+encodeURIComponent(s.city))).results?.[0];if(!r)throw Error('city not found');s.geo={q:s.city,lat:r.latitude,lon:r.longitude};save()}return s};
 // Claude usage: newest result wins; every result also feeds the pace history (localStorage.uh, [time, 5-hour % left])
 const hist=()=>{try{return JSON.parse(localStorage.uh)||[]}catch{return[]}};
@@ -161,8 +161,8 @@ const L={
   const ls=await G(B+'messages?maxResults=100&q='+encodeURIComponent('in:inbox category:primary is:unread')),ids=(ls.messages||[]).filter(m=>!(window.Mail&&Mail.gone.has(m.id)));
   const big=el.closest('.l,.w'),ms=await Promise.all(ids.slice(0,big?15:8).map(m=>G(`${B}messages/${m.id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From`))),un=document.createElement('textarea');
   const n=ls.nextPageToken?'99+':ids.length,who=m=>hdr(m,'From').replace(/<.*/,'').replace(/"/g,'').trim()||hdr(m,'From'),sub=m=>hdr(m,'Subject')||'(no subject)',plain=t=>{un.innerHTML=t||'';return un.value};
-  if(big&&ids.length)return head('Unread, Primary inbox',n)+`<div class=ag>${ms.map(m=>`<button class=ml data-m="${esc(m.id)}"><span><b>${esc(who(m))}</b><i>${ago(+m.internalDate)}</i></span><strong>${esc(sub(m))}</strong><small>${esc(plain(m.snippet))}</small></button>`).join('')}</div>`;
-  return head('Unread, Primary inbox')+`<div class=duo><div class=big>${n}</div>${ids.length?rows(ms.map(m=>[who(m),sub(m)])):'<p>All caught up</p>'}</div>`},
+  if(big&&ids.length)return head(localStorage.ms?'Unread, Primary inbox':'Unread, slide left to remove',n)+`<div class=ag>${ms.map(m=>`<button class=ml data-m="${esc(m.id)}"><span><b>${esc(who(m))}</b><i>${ago(+m.internalDate)}</i></span><strong>${esc(sub(m))}</strong><small>${esc(plain(m.snippet))}</small></button>`).join('')}</div>`;
+  return head(localStorage.ms?'Unread, Primary inbox':'Unread, slide left to remove')+`<div class=duo><div class=big>${n}</div>${ids.length?rows(ms.map(m=>[who(m),sub(m),0,m.id])):'<p>All caught up</p>'}</div>`},
  // one email, opened from the list. Shown as text: no scripts, no remote images, so senders can't tell it was opened
  msg:async()=>{if(!mails.has(mid)){const m=await G('https://gmail.googleapis.com/gmail/v1/users/me/messages/'+encodeURIComponent(mid)+'?format=full');if(mails.size>20)mails.clear();mails.set(mid,mailHtml(m))}return mails.get(mid)},
  feed:async()=>{if(!C.set.ntfy)throw Error('ntfy');

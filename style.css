@@ -263,9 +263,9 @@ h3 button.ur:last-child{padding:0;text-align:right;transform-origin:100% 50%}
 @media(max-height:450px) and (max-width:640px){.lyr .spo{display:none}}
 @media(max-height:450px){#zoom .lyr{font-size:1.05em}#zoom .lyr .mus{gap:.2em;padding-top:.2em}#zoom .lyr .ti{font-size:1.15em}#zoom .lyr .by{margin:0}#zoom .lyr .bar{height:24px}.ly .seg button{min-height:44px}}
 
-/* Swipe an email left to mark it as read */
-.ml{touch-action:pan-y;position:relative}.ml.sw{transition:none;overflow:visible}.ml.sw::after{content:"Mark as read";position:absolute;left:100%;top:0;bottom:0;display:flex;align-items:center;padding-left:1em;white-space:nowrap;font-weight:600;color:var(--accent);opacity:var(--p,0)}
-.ml.out{height:0!important;padding-top:0;padding-bottom:0;opacity:0;overflow:hidden;transition:transform .2s ease-in,opacity .2s,height .2s .18s,padding .2s .18s}
+/* Slide an email left to remove it */
+[data-m]{touch-action:pan-y;position:relative}[data-m].sw{transition:none;overflow:visible}[data-m].sw::after{content:"Remove";position:absolute;left:100%;top:0;bottom:0;display:flex;align-items:center;padding-left:1em;white-space:nowrap;font-weight:600;color:var(--accent);opacity:var(--p,0)}
+[data-m].out{height:0!important;padding-top:0;padding-bottom:0;opacity:0;overflow:hidden;transition:transform .2s ease-in,opacity .2s,height .2s .18s,padding .2s .18s}
 #mt{position:fixed;left:0;right:0;margin:auto;bottom:calc(max(env(safe-area-inset-bottom),var(--gut)) + 76px);z-index:15;width:-webkit-fit-content;width:fit-content;max-width:calc(100% - 24px);display:flex;align-items:center;gap:1.2em;padding:4px 6px 4px 18px;background:var(--tile);border:1px solid var(--line);border-radius:14px;animation:sheet .34s cubic-bezier(.25,1.25,.4,1)}#mt[hidden]{display:none}#mt button{min-height:44px;background:none;color:var(--accent);font-weight:600}
 
 /* Focus timer (focus.js) */
