@@ -103,7 +103,9 @@ const DO={
  ics(b,a,g,r){if(ios&&navigator.standalone){help=r.id;location.href='x-safari-'+link(g,r)}else save_(g,r)},
  share(b,a,g,r){const f=file(g,r);if(canShare(f))navigator.share({files:[f]}).catch(()=>{});else save_(g,r)},
  copy(b,a,g,r){copy(link(g,r),b);return 1},
- here(){save_(from.g,from.r)},close(b){history.replaceState(null,'',location.href.split('#')[0]);b.closest('#grs').remove()}};
+ // the ways differ by iOS version, so a second one shows up once the first has been tried
+ here(b){save_(from.g,from.r);const c=b.closest('#grs');if(!c.querySelector('[data-g=other]'))setTimeout(()=>c.querySelector('.grb').insertAdjacentHTML('afterend',`<p>Nothing happened?</p><div class=grb>${B('other','Try another way')}</div>`),1500)},
+ other(){location.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(ics(from.g,from.r))},close(b){history.replaceState(null,'',location.href.split('#')[0]);b.closest('#grs').remove()}};
 function show_(id){if(window.GPage&&GPage.open)GPage.open(id);else zoomTo('goals')}
 document.addEventListener('click',e=>{const w=e.target.closest&&e.target.closest('[data-gr]');if(!w||ed()&&w.dataset.gr!='pop')return;e.stopPropagation();const b=e.target.closest('[data-ga]');if(!b)return;b.blur(); // gpage.js leaves this part alone while something in it has the focus
  const k=w.dataset.gr,x=b.closest('[data-r]');if(k=='ui')commit();const g=k=='ui'?Goals.get(w.dataset.g):null,r=g&&x&&g.rem.find(r=>r.id==x.dataset.r);if(k=='ui'&&(!g||x&&!r))return draw();

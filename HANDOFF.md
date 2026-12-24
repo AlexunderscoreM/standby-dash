@@ -20,7 +20,7 @@ An iPad "StandBy"-style dashboard built as a **static PWA**: vanilla JS, no buil
 | `mail.js` | Slide an email left: leaves the list, Gmail `messages.modify` marks it read (scope `gmail.modify`). IDs Gmail has not been told about wait in `localStorage.mg`. |
 | `goals.js` | Goals: stored data (`localStorage.gl`, a copy from an earlier day in `glb`) and all the maths. Every change goes through its functions. The Config backup carries it as `goals`. |
 | `gpage.js`, `goals.css` | The Goals page: Today, Goals, Map, one goal, the form. `GPage.open(id)`, `GPage.home(view)`. |
-| `gmap.js`, `gmap.css` | Mind map of finished goals (canvas, drawn on demand). `GoalMap.mount(el,{open})`, `unmount()`. Seen finishes in `localStorage.gms`. |
+| `gmap.js`, `gmap.css` | 3D mind map of finished goals (2D canvas with its own small camera; turns and fires signals at 30 frames a second while visible). `GoalMap.mount(el,{open})`, `unmount()`. Seen finishes in `localStorage.gms`. |
 | `gremind.js`, `gremind.css` | Goal reminders: banner while the dashboard is open, Google link and `.ics` for real phone alerts. Put-offs in `localStorage.gr`, chime switch in `C.set.gr`. `#ics=` in the address is one event handed from the Home Screen app to Safari. |
 | `focus.js` | Focus timer. Real clock times, so it survives reloads and sleep; state and defaults in its header. |
 | `sky.js` | The real sky in the dome (the sky view is what page 2 opens with; `localStorage.sky` = 0 means the dome was chosen): star, constellation and Milky Way data (licences at the top), Sun, Moon and planet positions, labels, taps, info panel, look-around view. Loads after `dome.js`. |
