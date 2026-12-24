@@ -52,15 +52,15 @@ const rnd=(a,b)=>{const v=sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v)
 const hit=(f,k)=>f>.95?(f-.95)*20*.9:exp(-f*k);
 let H=[],GL=[0,0,0,0],quiet=0,src='';const PN=['Bass','Drums','Vocals','Melody'];
 // four parts side by side. In order of preference: the room's real sound, the song's own clip in time with the beat, the tempo alone, a calm wave
-function bars(t,dt){const s=song(),[x,w,h]=size(cv),N=Song.N,live=now&&now.on&&!S.off,q=live&&s&&s.b?beat(s):null,i=live?info():null,sg=i?Song.sing(i,pos()-s.d):null,lab=w>220?16:0,gap=Math.min(18,w*.03),gw=(w-3*gap)/4,n=Math.max(4,Math.min(N,Math.floor((gw+3)/7))),bw=(gw+3)/n,bh=h-lab-6;let top=0,A=null;src='';
+function bars(t,dt){const s=song(),[x,w,h]=size(cv),N=Song.N,live=now&&now.on&&!S.off,q=live&&s&&s.b?beat(s):null,i=live?info():null,sg=i?Song.sing(i,pos()-s.d):null,low=!S.off&&S.lo,lab=w>220?16:0,gap=Math.min(18,w*.03),gw=(w-3*gap)/4,n=Math.max(4,Math.min(N,Math.floor((gw+3)/7))),bw=(gw+3)/n,bh=(h-lab-6)*(low?.4:1);let top=0,A=null;src='';
  if(live&&Ear.on){A=Ear.read(dt,sg,i&&i.clip&&i.clip.share);if(Ear.hears())src='ear';else A=null}
  if(!A&&q!=null&&i&&i.clip){src='clip';A=Song.at(i.clip,(q+45*s.b/6e4)*Math.pow(2,Math.round(Math.log(i.clip.bpm/s.b)/Math.LN2)));if(sg!=null){A[2]=A[2].map(v=>v*sg);A[3]=A[3].map(v=>Math.min(1,v*(1.25-.35*sg)))}}
  if(!A&&q!=null){src='beat';const k=Math.floor(q),f=q-k,e=((q*2)%1+1)%1,kk=f>.95?k+1:k,sw=(a,j)=>.16+.12*sin(t/260+j*.9+a)+.08*sin(t/170-j*.6);A=[0,1,2,3].map(g=>[...Array(N)].map((_,j)=>{const p=j/(N-1),r=.72+.42*rnd(j+g*20,kk);
    return Math.min(1,g==0?hit(f,2.6)*(1-p*.5)*r:g==1?(hit(f,5)*(p<.35?1:Math.abs(kk)%2?.8:.25)+(p>.7?hit(e,5)*.5:0))*r:g==2?(sg==null?.5:sg)*(sw(0,j)+.35*exp(-Math.pow((p-.4)/.3,2))+.2*hit(f,3)*r):sw(2,j)*1.4+.25*hit(f,3)*r)}))}
  x.textAlign='left';x.font='500 12px Hanken,system-ui';x.textBaseline='alphabetic';
  for(let g=0;g<4;g++){const x0=g*(gw+gap);let sum=0;for(let b=0;b<n;b++){const j=n==1?0:b*(N-1)/(n-1),k=Math.min(N-2,Math.floor(j)),v=A?A[g][k]+(A[g][k+1]-A[g][k])*(j-k):live?.14+.09*sin(t/420+(g*n+b)*.5):0,ix=g*n+b,o=H[ix]||0,ear=src=='ear';
-   H[ix]=v>o?o+(v-o)*Math.min(1,dt/(ear?9:18)):Math.max(v,o-dt/(g==1?230:g==0?320:420));sum+=H[ix];top=Math.max(top,H[ix]);const y=Math.max(3,H[ix]*bh);x.fillStyle=col.accent;x.globalAlpha=.35+.65*Math.min(1,H[ix]*1.4);x.fillRect(x0+b*bw,h-lab-2-y,Math.max(2,bw-3),y)}
-  GL[g]=sum/n;if(lab){x.globalAlpha=live?1:.8;x.fillStyle=GL[g]>.12?col.text:col.sub;x.fillText(PN[g],x0,h-4)}}
+   H[ix]=v>o?o+(v-o)*Math.min(1,dt/(ear?9:18)):Math.max(v,o-dt/(g==1?230:g==0?320:420));sum+=H[ix];top=Math.max(top,H[ix]);const y=Math.max(3,H[ix]*bh);x.fillStyle=low?col.sub:col.accent;x.globalAlpha=low?.12+.3*H[ix]:.35+.65*Math.min(1,H[ix]*1.4);x.fillRect(x0+b*bw,h-lab-2-y,Math.max(2,bw-3),y)}
+  GL[g]=sum/n;if(lab&&!low&&!S.off){x.globalAlpha=live?1:.8;x.fillStyle=GL[g]>.12?col.text:col.sub;x.fillText(PN[g],x0,h-4)}}
  H.length=4*n;x.globalAlpha=1;quiet=live?0:top<.01?quiet+1:0}
 
 // --- the delay ruler: drag it under the fixed line. Slow down and it zooms in, speed up and it zooms out, like the iPhone video timeline ---
@@ -71,7 +71,7 @@ function ruler(){const s=song();if(!s)return;const[x,w,h]=size(R),c=w/2,X=v=>c+(
  const f=s.b&&now.on?beat(s):.9,p=hit(f-Math.floor(f),5),r=5+p*7;x.globalAlpha=1;x.fillStyle=col.accent;x.fillRect(c-1.5,14,3,h-40);x.globalAlpha=.35+.65*p;x.beginPath();x.arc(c,14,r,0,7);x.fill();x.globalAlpha=1;
  R.dataset.z=near?1:0}
 const text=()=>{const v=Math.round(val);return(v>0?'+':v<0?'−':'')+Math.abs(v)+' ms'};
-function label(){const s=song();if(!s)return;if(!dr)val=s.d;const e=Ear.st,M=mic();$('#bo').textContent=M?(e=='on'?'Live':e=='wait'?'…':'Listen'):s.d?text():'Delay';P.classList.toggle('mic',M);P.querySelectorAll('[data-src]').forEach(b=>b.classList.toggle('on',(b.dataset.src=='mic')==M));
+function label(){const s=song();if(!s)return;if(!dr)val=s.d;const e=Ear.st,M=mic();$('#bo').textContent=said>Date.now()?S.off?'Off':S.lo?'Low':'On':M?(e=='on'?'Live':e=='wait'?'…':'Listen'):s.d?text():'Delay';P.classList.toggle('mic',M);P.querySelectorAll('[data-src]').forEach(b=>b.classList.toggle('on',(b.dataset.src=='mic')==M));
  $('#bl').textContent=e=='on'?(Ear.hears()?'Listening. The bars follow the real sound.':'Can’t hear the music, so the bars follow '+(src=='clip'?'a clip of this song':'the tempo')+'. Turn it up or move the iPad closer to the speaker.'):e=='wait'?'Waiting for the microphone…':Ear.err||'Uses the iPad’s microphone to follow the real sound. Nothing is recorded or sent. If Spotify plays on this same iPad, listening may pause it.';$('#be').textContent=e=='on'?'Stop listening':'Listen';
  const i=info(),f=i?[i.genre,i.year,s.b?Math.round(s.b)+' BPM':'',s.k||''].filter(Boolean).join(', '):'';$('#bi').textContent=!i?'':(f||(i.busy?'Looking this song up…':'Nothing found online for this song'))+(i.busy&&f?'. Still looking…':f?'. '+(i.sung?i.sung.length?'Vocals follow the lyrics':'Instrumental':'No lyric timing found')+(i.clip?', parts learned from a clip.':'.'):'');
  $('#bv').textContent=text();$('#bb').textContent=s.b?(s.b%1?s.b.toFixed(1):s.b)+' BPM':'No tempo';
@@ -92,12 +92,15 @@ function tapAt(t){const s=song();if(!s||!now.on)return;if(tid!=now.id||taps.leng
 const bt=$('#bt');bt.addEventListener('pointerdown',e=>{e.preventDefault();tapAt(Date.now()-Math.max(0,Math.min(200,performance.now()-e.timeStamp)));bt.classList.add('hit');setTimeout(()=>bt.classList.remove('hit'),90);bt.textContent=taps.length<8?`Keep going, ${8-taps.length} more`:'Lined up. Keep tapping to refine';clearTimeout(bt._t);bt._t=setTimeout(()=>bt.textContent='Tap the beat',2600)});
 
 // --- controls ---
-const toggle=()=>{S.off=S.off?0:1;keep();box.classList.toggle('off',!!S.off);if(S.off){panel(0);Ear.stop()}wake()};
-const panel=o=>{open=o;P.hidden=!o;if(o){if(S.off)toggle();taps=[];sc=goal=FAR;label();wake()}};
-cv.onclick=toggle;cv.onkeydown=e=>{if(e.key=='Enter'||e.key==' ')toggle()};$('#bo').onclick=()=>mic()&&Ear.st!='on'&&Ear.st!='wait'&&!open&&!Ear.err?(S.off&&toggle(),Ear.start()):panel(!open);$('#be').onclick=()=>{if(Ear.on){Ear.stop();S.ok=0;keep()}else Ear.start()};P.querySelectorAll('[data-src]').forEach(b=>b.onclick=()=>{S.src=b.dataset.src;keep();if(mic())Ear.start();else Ear.stop();label()});
+// three modes: on, low (small, gray, no names) and off. Tapping the bars goes round them
+let said=0;const show=()=>{box.classList.toggle('off',!!S.off);box.classList.toggle('low',!S.off&&!!S.lo);const m=S.off?2:S.lo?1:0;P.querySelectorAll('[data-m3]').forEach(b=>b.classList.toggle('on',b.dataset.m3==m));cv.setAttribute('aria-label','Equalizer, '+['on','low','off'][m]+'. Tap to change')};
+const mode=m=>{S.off=m==2?1:0;S.lo=m==1?1:0;keep();show();if(S.off){panel(0);Ear.stop()}said=Date.now()+1300;setTimeout(label,1350);label();wake()};
+const next=()=>mode(S.off?0:S.lo?2:1);P.querySelectorAll('[data-m3]').forEach(b=>b.onclick=()=>mode(+b.dataset.m3));
+const panel=o=>{open=o;P.hidden=!o;if(o){if(S.off)mode(0);taps=[];sc=goal=FAR;label();wake()}};
+cv.onclick=next;cv.onkeydown=e=>{if(e.key=='Enter'||e.key==' ')next()};$('#bo').onclick=()=>mic()&&Ear.st!='on'&&Ear.st!='wait'&&!open&&!Ear.err?(S.off&&mode(0),Ear.start()):panel(!open);$('#be').onclick=()=>{if(Ear.on){Ear.stop();S.ok=0;keep()}else Ear.start()};P.querySelectorAll('[data-src]').forEach(b=>b.onclick=()=>{S.src=b.dataset.src;keep();if(mic())Ear.start();else Ear.stop();label()});
 // allowed before: start again with the first touch while music plays (iPad needs a touch to open the microphone)
 addEventListener('click',()=>{if(S.ok&&mic()&&!S.off&&!box.hidden&&now&&now.on&&Ear.st=='off')Ear.start()});$('#bx').onclick=$('#by').onclick=()=>panel(0);$('#bz').onclick=()=>{const s=song();if(s&&s.tp){const i=info();if(i){i.clip=null;i.fail=1;i.t=i.n=0}s.b=0;s.tp=0;asked={}}put(0,1)};$('#bm').onclick=()=>put(val-1,1);$('#bq').onclick=()=>put(val+1,1);
-box.classList.toggle('off',!!S.off);
+show();
 
 let raf=0,prev=0;
 function frame(t){raf=0;const dt=Math.min(100,t-prev||16);prev=t;if(box.hidden||document.hidden)return;sync();cur+=(est-cur)*(1-exp(-dt/300));colors();if(!document.body.classList.contains('amb'))bars(t,dt);if(open){zoomStep(dt);ruler()}

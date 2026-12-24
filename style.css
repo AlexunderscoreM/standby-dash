@@ -310,3 +310,7 @@ section .l .fo.set{gap:.8em}section .l .fl{flex:none;width:100%}section .l .fr{f
 .skv{margin-top:14px}.skv .globe,.skv .globecv{border-radius:4px;overflow:hidden}.skv .sk-b{top:4px;right:12px}
 .ski.row .globe,.ski.row .sk-l,.ski.row .sk-g{left:-5%;right:auto;width:100%}.ski.row .sk-c{top:0;right:0;bottom:0;width:25%;background:var(--bg)}.ski.row .sk-b{display:none}.ski:not(.row) .globe,.ski:not(.row) .sk-l,.ski:not(.row) .sk-g{height:52%;bottom:auto}.ski:not(.row) .sk-c{left:0;right:0;bottom:0;height:46%}.ski:not(.row) .read{display:none}
 @media(max-height:450px){.sk-c{font-size:.92em}.sk-t b{font-size:1.8em}.sk-t span{min-height:0;margin:0}.sk.has .sk-r,.sk.has .sk-t span{display:none}.sk-h b{font-size:1.25em}}
+
+/* Equalizer: on, low, off */
+.m3 button{flex:1}.m3{margin:0 0 .4em}.m3 .on{box-shadow:inset 0 0 0 2px var(--accent)}#beat.low #bo{opacity:.45}
+@media(max-height:450px){.m3{margin:0}}
