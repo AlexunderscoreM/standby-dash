@@ -1,9 +1,9 @@
 'use strict';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const DEF={set:{city:'New York',ntfy:'',gid:'',nightFrom:22,nightTo:6,uadded:1,ushrunk:1,v2:1,v3:1,v4:1,v5:1,v6:1,v7:1},
- pages:[[{t:'clock',s:'w'},{t:'weather',s:'s'},{t:'cal',s:'s'},{t:'usage',s:'m'}],[{t:'mail',s:'l'},{t:'cal',s:'l'}],[{t:'pace',s:'w'},{t:'today',s:'m'},{t:'stats',s:'m'}],[{t:'focus',s:'w'}],[{t:'dome',s:'w'}]],
- dock:[{i:'🎵',l:'Music',k:'spotify',v:''}]};
+const DEF={set:{city:'New York',ntfy:'',gid:'',nightFrom:22,nightTo:6,uadded:1,ushrunk:1,v2:1,v3:1,v4:1,v5:1,v6:1,v7:1,v8:1},
+ pages:[[{t:'clock',s:'w'},{t:'weather',s:'s'},{t:'cal',s:'s'},{t:'usage',s:'m'}],[{t:'mail',s:'l'},{t:'cal',s:'l'}],[{t:'pace',s:'w'},{t:'today',s:'m'},{t:'stats',s:'m'}],[{t:'focus',s:'w'}],[{t:'dome',s:'w'}],[{t:'goals',s:'w'}]],
+ dock:[{i:'🎵',l:'Music',k:'spotify',v:''},{i:'🎯',l:'Goals',k:'goals',v:''}]};
 const PRE={Swiss:{bg:'#000000',tile:'#161616',text:'#ffffff',sub:'#949494',accent:'#f5c400'},Dark:{bg:'#000000',tile:'#1c1c1e',text:'#ffffff',sub:'#8e8e93',accent:'#0a84ff'},Midnight:{bg:'#0b1020',tile:'#161d36',text:'#e8ecff',sub:'#8791b8',accent:'#7c9cff'},Forest:{bg:'#06100a',tile:'#10241a',text:'#e6f4ea',sub:'#7fa38c',accent:'#34c759'},Sunset:{bg:'#14080a',tile:'#2a1216',text:'#fff1e6',sub:'#c49a8a',accent:'#ff9f0a'},Light:{bg:'#f2f2f7',tile:'#ffffff',text:'#1c1c1e',sub:'#6e6e73',accent:'#007aff'}};
 let C;try{C=JSON.parse(localStorage.c)}catch{}C=C||JSON.parse(JSON.stringify(DEF));
 if(C.set.uauto==null)C.set.uauto=true;
@@ -23,6 +23,8 @@ if(!C.set.v6){C.set.v6=1;C.set.uipad=false;C.dock=C.dock.filter(b=>!/^(lights?|h
  C.pages.forEach(p=>{if(!p.some(t=>t.t=='feed'))return;let done=0;for(let i=0;i<p.length;i++)if(p[i].t=='feed'){if(done++)p.splice(i--,1);else p[i]={t:'cal',s:'l'}}if(p.length==2)p.forEach(t=>{if(t.t=='mail')t.s='l'})});localStorage.c=JSON.stringify(C)}
 // the focus timer gets the fourth page
 if(!C.set.v7){C.set.v7=1;if(!C.pages.some(p=>p.some(t=>t.t=='focus')))C.pages.splice(3,0,[{t:'focus',s:'w'}]);localStorage.c=JSON.stringify(C)}
+// goals: a page at the end and a button in the bar
+if(!C.set.v8){C.set.v8=1;if(!C.pages.some(p=>p.some(t=>t.t=='goals')))C.pages.push([{t:'goals',s:'w'}]);if(!C.dock.some(b=>b.k=='goals'))C.dock.push({i:'🎯',l:'Goals',k:'goals',v:''});localStorage.c=JSON.stringify(C)}
 // the commits tile was removed: take it out of saved layouts and let the pace tile fill the gap on the Stats page
 if(C.pages.some(p=>p.some(t=>t.t=='code'))){C.pages=C.pages.map(p=>{if(p.map(t=>t.t+t.s).join()=='pacem,todaym,codem,statsm')p[0].s='w';return p.filter(t=>t.t!='code')});delete C.set.repo;localStorage.c=JSON.stringify(C)}
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,p)=>{const y=rgb(b);return `rgb(${rgb(a).map((v,i)=>Math.round(v+(y[i]-v)*p))})`};
@@ -118,6 +120,7 @@ function useBody(d){const s=d&&d.sites.claude||{},pct=x=>Math.max(0,Math.min(100
   +(s.err?`<p>${esc(s.err)}</p>`:d?`<div class=st>${stat('5-hour',s.h5)}${stat('Week',s.week)}</div>`:`<p>${C.set.ntfy?'Waiting for your PC. Add the Dash extension to Chrome there and this updates by itself.':'Hold, tap this tile and set an ntfy topic to start.'}</p>`)+'</div>'}
 const domeSet=(s,w)=>{const c=w.current;Dome.set({lat:s.geo.lat,lon:s.geo.lon,radius:+s.domeR||300,code:c.weather_code,cloud:c.cloud_cover,rain:c.precipitation,wind:c.wind_speed_10m,windDir:c.wind_direction_10m,snowDepth:c.snow_depth,hour:+c.time.slice(11,13)})};
 const L={
+ goals:()=>head('Goals')+'<p>Loading your goals</p>', // replaced by gpage.js; here so render() keeps the tile
  focus:()=>head('Focus')+'<p>Loading the timer</p>', // replaced by focus.js; here so render() keeps the tile
  pace:async()=>{const d=await usage(),c=d&&d.sites.claude||{},h=hist(),e=h[h.length-1],lab='Claude pace';
   if(!e)return head(lab)+'<p>Fills in after your first Claude check.</p>';
@@ -174,7 +177,7 @@ const L={
 // put the one 3D canvas in the full-screen view if open, else in the dome tile on the current page
 const domeMount=()=>{const a=[...document.querySelectorAll('#pages .globe')],g=$('#zoom .globe')||a.find(x=>+x.closest('.tile').dataset.p==idx())||a[0];
  if(g&&!g.querySelector('canvas'))Dome.mount(g,m=>{const e=g.parentNode.querySelector('.gs');if(e)e.textContent=m})};
-const NAME={clock:'Clock',weather:'Weather',cal:'Calendar',mail:'Mail',feed:'Feed',usage:'Claude usage',pace:'Claude pace',today:'Outside',stats:'My stats',dome:'Weather dome',music:'Spotify',focus:'Focus timer'};
+const NAME={clock:'Clock',weather:'Weather',cal:'Calendar',mail:'Mail',feed:'Feed',usage:'Claude usage',pace:'Claude pace',today:'Outside',stats:'My stats',dome:'Weather dome',music:'Spotify',focus:'Focus timer',goals:'Goals'};
 const ERR={signin:'<p class=si>Tap to sign in to Google</p>',401:'<p class=si>Tap to sign in to Google</p>',gid:'<p>Hold, then tap this tile to add a Google client ID</p>',ntfy:'<p>Hold, then tap this tile to set an ntfy topic</p>'};
 let swap=(el,h)=>{el._h=h;el.innerHTML=h};
 async function load(el){let h;const mb=()=>el.dataset.t=='mail'&&window.Mail&&Mail.busy();if(mb())return;try{h=await L[el.dataset.t](el)}catch(e){h=head(NAME[el.dataset.t]||{cu:'Claude usage',wd:'Weather'}[el.dataset.t]||'Mail')+(ERR[e.message]||'<p>Couldn\'t load: '+esc(e.message)+'</p>')}
@@ -202,10 +205,10 @@ function render(){
 $('#pages').onscroll=()=>{dots();domeMount()};
 
 const edit=on=>{document.body.classList.toggle('edit',on);spMain();$('#bar').hidden=!on;if(!on){$('#card').hidden=true;document.querySelectorAll('.flipped').forEach(t=>t.classList.remove('flipped'));refresh()}fitAll()};
-function fire(b){if(b.k=='spotify')return zoomTo('music');if(b.k=='hook')fetch(b.v,{method:'POST',mode:'no-cors'}).catch(()=>{});
+function fire(b){if(b.k=='spotify')return zoomTo('music');if(b.k=='goals')return zoomTo('goals');if(b.k=='hook')fetch(b.v,{method:'POST',mode:'no-cors'}).catch(()=>{});
  else location.href=b.k=='shortcut'?'shortcuts://run-shortcut?name='+encodeURIComponent(b.v):b.v}
 function editBtn(i){const b=C.dock[i]||{i:'⭐',l:'',k:'url',v:''},c=$('#card');
- c.innerHTML=`<input id=ci value="${esc(b.i)}" maxlength=4 placeholder=Icon><input id=cl placeholder=Label value="${esc(b.l)}"><select id=ck>${['url','shortcut','hook','spotify'].map(k=>`<option ${k==b.k?'selected':''}>${k}</option>`).join('')}</select><input id=cv placeholder="URL / Shortcut name / webhook URL" value="${esc(b.v)}"><div><button id=cs>Save</button><button id=cd>Delete</button><button id=cx>Cancel</button></div>`;
+ c.innerHTML=`<input id=ci value="${esc(b.i)}" maxlength=4 placeholder=Icon><input id=cl placeholder=Label value="${esc(b.l)}"><select id=ck>${['url','shortcut','hook','spotify','goals'].map(k=>`<option ${k==b.k?'selected':''}>${k}</option>`).join('')}</select><input id=cv placeholder="URL / Shortcut name / webhook URL" value="${esc(b.v)}"><div><button id=cs>Save</button><button id=cd>Delete</button><button id=cx>Cancel</button></div>`;
  c.hidden=false;c.style.animation='none';c.offsetWidth;c.style.animation='';
  const done=()=>{c.hidden=true;save();render()};
  $('#cs').onclick=()=>{if(!$('#ci').value)return;C.dock[i]={i:$('#ci').value,l:$('#cl').value,k:$('#ck').value,v:$('#cv').value};done()};
@@ -217,7 +220,7 @@ function zoom(tl){const src=tl&&tl.querySelector('.b');if(src)return zoomTo({wea
  $('#zoom').hidden=true;$('#zoom').innerHTML='';domeMount()}
 function zoomTo(ty,src={}){const z=$('#zoom');z.hidden=false;
  z.innerHTML=`<div class="tile l T-${ty}"><div class=f><div class=b data-t=${ty}></div></div></div><button>Close</button>`;
- const b=z.querySelector('.b');if(ty=='dome'||ty=='focus'||ty=='music'||ty=='msg'||ty=='cu'||ty=='wd'){if(ty=='music')spPoll();return load(b)}b.innerHTML=b._h=src._h||'';fit(b);if(!src._h||ty=='cal'||ty=='mail')load(b)}
+ const b=z.querySelector('.b');if(ty=='dome'||ty=='focus'||ty=='goals'||ty=='music'||ty=='msg'||ty=='cu'||ty=='wd'){if(ty=='music')spPoll();return load(b)}b.innerHTML=b._h=src._h||'';fit(b);if(!src._h||ty=='cal'||ty=='mail')load(b)}
 addEventListener('keydown',e=>{if(e.key=='Escape')zoom()});
 
 $('#app').addEventListener('click',e=>{
@@ -248,7 +251,7 @@ $('#app').addEventListener('click',e=>{
  else if(tl.querySelector('.si'))signIn().then(refresh,e=>alert('Sign-in failed: '+e.message));
  else zoom(tl)});
 $('#addT').onclick=()=>{$('#kinds').innerHTML=Object.keys(NAME).map(t=>`<button data-t=${t}>${NAME[t]}</button>`).join('');show($('#adlg'))};
-$('#kinds').onclick=e=>{const t=e.target.dataset.t;if(t){C.pages[idx()].push({t,s:t=='clock'||t=='focus'?'w':'m'});save();render();hide($('#adlg'))}};
+$('#kinds').onclick=e=>{const t=e.target.dataset.t;if(t){C.pages[idx()].push({t,s:t=='clock'||t=='focus'||t=='goals'?'w':'m'});save();render();hide($('#adlg'))}};
 $('#acan').onclick=()=>hide($('#adlg'));
 $('#delP').onclick=()=>{const i=idx();if(C.pages.length<2)return alert('Can\'t delete the last page');
  if(C.pages[i].length&&!confirm(`Delete page ${i+1} and its ${C.pages[i].length} tile(s)?`))return;C.pages.splice(i,1);save();render();$('#pages').scrollTo({left:Math.max(0,i-1)*$('#pages').clientWidth})};
@@ -256,10 +259,10 @@ $('#addP').onclick=()=>{C.pages.push([]);save();render();$('#pages').scrollTo({l
 $('#addB').onclick=()=>editBtn(C.dock.length);
 $('#done').onclick=()=>edit(false);
 const show=d=>d.showModal?d.showModal():d.setAttribute('open',''),hide=d=>d.close?d.close():d.removeAttribute('open');
-$('#cfg').onclick=()=>{$('#ta').value=JSON.stringify(C,null,1);show($('#dlg'))};
+$('#cfg').onclick=()=>{$('#ta').value=JSON.stringify({...C,goals:window.Goals?Goals.export():undefined},null,1);show($('#dlg'))};
 $('#ccan').onclick=()=>hide($('#dlg'));
 $('#csave').onclick=()=>{
- try{const n=JSON.parse($('#ta').value);if(!n.set||!Array.isArray(n.pages)||!Array.isArray(n.dock))throw 0;C=n;applyTheme();save();render();hide($('#dlg'))}catch{alert('Invalid config')}};
+ try{const n=JSON.parse($('#ta').value);if(!n.set||!Array.isArray(n.pages)||!Array.isArray(n.dock))throw 0;const gl=n.goals;delete n.goals;if(gl&&window.Goals)Goals.import(gl);C=n;applyTheme();save();render();hide($('#dlg'))}catch{alert('Invalid config')}};
 
 // long-press to enter edit mode; drag a tile onto another on the same page to reorder (shortcut: no cross-page drag, use ⚙ JSON)
 let lp,drag,o0,lm;

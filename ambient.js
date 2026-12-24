@@ -51,6 +51,11 @@ function draw(){const am=B.classList.contains('amb'),on=!document.hidden&&(am||(
 // --- what matters right now: [weight, line for the ambient screen] per tile ---
 const seen={};let boot=Date.now();
 function matters(b){const t=b.dataset.t,x=b.textContent,now_=Date.now();
+ if(t=='goals'&&window.Goals&&window.GRemind){const cut=s=>s.length>60?s.slice(0,57).trim()+'...':s,ds=GRemind.due(),td=Goals.today().filter(x=>!x.done),h=td.filter(x=>x.k=='hab').length,nx=GRemind.next();
+  if(!Goals.all.some(g=>g.st=='active'))return[-1];
+  if(ds.length)return[4,ds.length>1?ds.length+' goal reminders waiting':`${cut(ds[0].g.t)}, ${GRemind.at(ds[0].r.time)}`];
+  if(td.length)return[2,h?`${h} habit${h>1?'s':''} left today`:`${td.length} step${td.length>1?'s':''} due`];
+  return nx&&nx.day==Goals.day()?[1,`${cut(nx.t)} at ${GRemind.at(nx.time)}`]:[0]}
  if(b.querySelector('.si')||/Hold, (then )?tap|Couldn't load|Tap to connect/.test(x))return[-1];
  if(t=='cal'){const e=[...b.querySelectorAll('[data-at]')].map(e=>[+e.dataset.at,e]).filter(e=>e[0]>now_).sort((a,b)=>a[0]-b[0])[0],m=e&&Math.ceil((e[0]-now_)/6e4);
   if(m<=60)return[m<=15?6:3,`${e[1].parentNode.querySelector('span').textContent} in ${m} min`]}
@@ -89,8 +94,8 @@ let ln='';function text(l){if(l!=null)ln=l;const d=new Date(),p=parts(d,C.set.tz
  tx.lastChild.textContent=f?f[1]+(playing()?'. Playing '+now.name:''):ln||d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',timeZone:C.set.tz})+(wet?`, ${Math.round(wet.temperature_2m)}°`:'')}
 function start(){idle=true;when={};on='p'+idx();when[on]=Date.now();B.classList.add('idle');next()}
 function wake(e){last=Date.now();try{sessionStorage.lt=last}catch{}if(!idle)return;
- // the touch that wakes the ambient screen, or lands on the hidden buttons, does nothing else
- if(B.classList.contains('amb')||B.classList.contains('sw')||(e&&e.clientY>=$('#dock').getBoundingClientRect().top))eat=Date.now();
+ // the touch that wakes the ambient screen, or lands on the hidden buttons, does nothing else, except on a reminder's buttons
+ if(e&&e.target.closest&&e.target.closest('#gro'));else if(B.classList.contains('amb')||B.classList.contains('sw')||(e&&e.clientY>=$('#dock').getBoundingClientRect().top))eat=Date.now();
  idle=false;clearTimeout(busyT);B.classList.remove('idle','amb','sw')}
 addEventListener('pointerdown',wake,true);let mx,my;addEventListener('pointermove',e=>{if(e.pointerType!='mouse')return;const m=mx!=null&&Math.hypot(e.clientX-mx,e.clientY-my)>2;if(m||mx==null){mx=e.clientX;my=e.clientY}if(m){wake();eat=0}},true);addEventListener('keydown',wake,true);
 addEventListener('click',e=>{if(Date.now()-eat<800){eat=0;e.stopPropagation();e.preventDefault()}},true);

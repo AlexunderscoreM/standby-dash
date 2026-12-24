@@ -6,6 +6,8 @@ iPad StandBy-style dashboard. A static PWA with no build step and no server.
 **Dock:** configurable hot-key buttons (URL / Shortcut / webhook).
 **Behavior:** swipe between pages. Tap a tile to see it full screen. Press and hold to edit, then drag to reorder, ✕ to remove, or tap the letter (S, M, L, W) to resize. Night mode turns everything red on black, 22:00–06:00. The screen glides slowly against burn-in.
 
+**Goals:** tap Goals in the bottom bar, or swipe to the last page. Set goals of any length, with steps inside steps, a number to reach, or a habit on chosen days. Map shows everything you've finished. Reminders show while the dashboard is open; use a reminder's calendar buttons to be alerted when it's closed. Goals are saved on that device only: the iPad and iPhone don't share them. Config includes them, so copy that text to back up or move them.
+
 **Ambient mode:** after 2 minutes without a touch, the dashboard cycles through your pages and full-screen graphics, showing what matters now more often (a meeting soon, new mail, low Claude usage, bad weather). While music plays, the Spotify screen with lyrics takes a turn, and so does a running focus timer. Touch to stop. Change or start it in edit mode → Theme → Ambient. Leave cycling on for the best burn-in protection.
 
 ## Deploy (GitHub Pages)
