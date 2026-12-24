@@ -12,7 +12,7 @@ if(!C.set.solo&&(Q.has('goals')||(C.set.solo==null&&!localStorage.c&&Math.min(sc
  if(localStorage.c)localStorage.full=localStorage.c;else Object.assign(C,JSON.parse(JSON.stringify(DEF)),{full:undefined});
  for(let i=2;i<9;i++)C.set['v'+i]=1;C.set.uadded=C.set.ushrunk=1;C.set.solo=1;C.set.amb={...C.set.amb,cyc:false};C.pages=[[{t:'goals',s:'w'}]];C.dock=[];localStorage.c=JSON.stringify(C)}
 if(Q.get('gid')&&!C.set.gid){C.set.gid=Q.get('gid').trim();localStorage.c=JSON.stringify(C)}
-const solo=!!C.set.solo;document.body.classList.toggle('solo',solo);
+const solo=!!C.set.solo;document.body.classList.toggle('solo',solo);document.documentElement.classList.toggle('soloR',solo);
 // back to the whole dashboard, with the layout from before
 const unsolo=()=>{let f;try{f=JSON.parse(localStorage.full)}catch{}const s=C.set;C=f||JSON.parse(JSON.stringify(DEF));C.set={...C.set,gid:s.gid,gds:s.gds,gcw:s.gcw,solo:0};save();location.replace(location.pathname)};
 if(C.set.uauto==null)C.set.uauto=true;

@@ -1,6 +1,8 @@
 /* Goals only, on a phone (body.solo, see solo in app.js). Loads last. One screen: the view, and the tabs under the thumb (beside it when the phone is turned). --kb = height of the keyboard (gpage.js) */
-.solo{--gut:16px;--safe-t:env(safe-area-inset-top);--safe-b:env(safe-area-inset-bottom);position:fixed;top:0;left:0;width:100%;height:100%;touch-action:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
-@media(display-mode:standalone){.solo{height:100vh}}
+.solo{--gut:16px;--safe-t:env(safe-area-inset-top);--safe-b:max(0px,calc(env(safe-area-inset-bottom) - var(--low,0px)));position:fixed;top:0;left:0;width:100%;height:100%;touch-action:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* iOS 26 gives a Home Screen app a view that is one status bar shorter than the screen until the page itself is taller (WebKit 301108). --vh is the height really on screen, --off what is left under it, --low how much of the home bar already lies outside (all gpage.js) */
+@media(display-mode:standalone){.soloR{min-height:100vh;min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}}
+.solo{height:var(--vh,100%)}
 .solo.lit::before{content:'';position:fixed;top:0;left:0;right:0;height:var(--safe-t);background:#000;z-index:19} /* the clock and battery are white */
 .solo #app{padding:max(var(--safe-t),8px) 0 0;transition:none}.solo #dots,.solo #foot,.solo #bar,.solo #amb,.solo #amt,.solo .T-goals h3,.solo .bk,.solo .sz,.solo .rm{display:none}
 .solo #pages{overflow:hidden}.solo section{display:block;overflow:hidden}.solo .tile{height:100%;padding:0;perspective:none}.solo .in{transform-style:flat;transition:none}
@@ -9,14 +11,14 @@
 /* the scrolling part reaches the edges of the screen, and always has something to scroll, so the bounce stays inside it */
 .solo .g-v{overflow-anchor:none;overscroll-behavior:contain;margin:0 calc(var(--gut)*-1);padding:8px var(--gut) 76px}.solo .g-v::after{content:'';display:block;height:1px}.solo .g-v.kb{padding-bottom:55vh}
 /* tabs */
-.g-tab{flex:none;display:flex;align-items:center;gap:8px;margin:0 calc(var(--gut)*-1);padding:0 var(--gut) var(--safe-b);border-top:1px solid var(--line);background:var(--bg)}
-.g-tab .seg{flex:1;margin:0;border:0}.g-tab .seg button{flex:1 1 auto;min-height:56px;margin:-1px 0 0;padding:0 .3em;border:0;border-top:2px solid transparent;font-weight:600;transition:none}.g-tab .seg .on{border-color:var(--accent)}.g-tab .go{flex:none;min-height:44px}
+.g-tab{flex:none;display:flex;align-items:center;gap:8px;margin:0 calc(var(--gut)*-1);padding:0 var(--gut) var(--safe-b);border-top:2px solid var(--text);background:var(--bg)}.g-tab svg{display:block;width:26px;height:26px;margin:0 auto 3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.g-tab .seg{flex:1;margin:0;border:0}.g-tab .seg button{flex:1 1 0;min-height:66px;margin:-2px 0 0;padding:4px 0 0;border:0;border-top:4px solid transparent;color:var(--text);font-size:1em;font-weight:600;line-height:1.1;transition:none}.g-tab .seg .on{border-color:var(--accent);color:var(--accent);font-weight:700}.g-tab .go{flex:none;min-height:54px;padding:0 14px;font-size:1em;font-weight:700;line-height:1.1;white-space:nowrap}.g-tab .go svg{width:20px;height:20px;margin-bottom:2px;stroke-width:2.6}
 .kbd .g-tab{display:none}
 /* one goal and the form: Back, or Cancel and Save, always in the same corner */
 .solo .g-top{margin:0 0 4px;border-bottom:1px solid var(--line);margin-left:calc(var(--gut)*-1);margin-right:calc(var(--gut)*-1);padding:0 var(--gut) 6px}.solo .g-top .g-bk{color:var(--text);font-weight:600;min-width:80px}
 .solo .g-lf h2{font-size:1.9em}
 .solo .g-set{margin-top:1.6em;padding-top:.7em;border-top:1px solid var(--line);display:flex;align-items:center}.solo .g-set h4{flex:1;padding:0;font-size:1em;font-weight:400;letter-spacing:0;color:var(--sub)}.solo .g-set button{background:none;color:var(--sub);padding:0 0 0 1.4em}
-.solo #g-o{bottom:calc(max(var(--safe-b),var(--kb,0px)) + 68px);left:max(env(safe-area-inset-left),0px);right:max(env(safe-area-inset-right),0px)}.kbd #g-o{bottom:calc(var(--kb) + 8px)}
+.solo #g-o{bottom:calc(max(var(--safe-b),var(--kb,0px)) + var(--off,0px) + 80px);left:max(env(safe-area-inset-left),0px);right:max(env(safe-area-inset-right),0px)}.kbd #g-o{bottom:calc(var(--kb) + 8px)}
 .solo #ta{touch-action:pan-y}.solo #g-w{padding-bottom:max(var(--safe-b),var(--gut))}
 /* map: from edge to edge, with its switches in two even rows */
 .solo .g-map{margin:0 calc(var(--gut)*-1)}.solo .gm-h{padding:0 var(--gut)}.solo .gm-h .seg{margin-bottom:0}.solo .gm-h span button:last-child{padding-right:0;text-align:right}.solo .gm-p,.solo .gm-e{left:var(--gut);right:var(--gut);padding-bottom:12px}.solo .gm-p.side{left:auto;bottom:auto;top:10px}.solo .gm-p div{padding-bottom:2px}
@@ -24,6 +26,6 @@
 /* sheets */
 .solo dialog[open]{top:max(var(--safe-t),16px);max-height:calc(100% - max(var(--safe-t),16px) - max(var(--safe-b),16px))}.solo #tdlg h2+#ambs,.solo #tdlg #cols+h2{display:none}.solo #ta{font-size:16px;height:24vh}.solo #dlg menu button:first-child{margin-right:auto}
 @media(orientation:landscape){.solo .g-b{display:grid;grid-template:auto minmax(0,1fr)/auto minmax(0,1fr)}.solo .g-v,.solo .g-map{grid-area:2/2}.solo .g-map{margin-left:0}.solo .gm-h{padding-left:0}.solo .g-top{grid-area:1/2;margin-left:0;margin-right:0;padding-left:0;padding-right:0}.solo .g-v{margin-left:-4px;padding-left:4px}
- .g-tab{grid-area:1/1/3/2;flex-direction:column;align-items:stretch;margin:0 20px 0 0;padding:0 18px max(var(--safe-b),12px) 0;border:0;border-right:1px solid var(--line)}.g-tab .seg{flex:1;flex-direction:column}.g-tab .seg button{flex:none;min-height:52px;margin:0;padding:0 0 0 12px;text-align:left;border-top:0;border-left:2px solid transparent}
- .solo #g-o{bottom:max(var(--safe-b),12px)}.kbd #g-o{bottom:calc(var(--kb) + 8px)}}
+ .g-tab{grid-area:1/1/3/2;flex-direction:column;align-items:stretch;margin:0 20px 0 0;padding:0 18px max(var(--safe-b),12px) 0;border:0;border-right:1px solid var(--line)}.g-tab .seg{flex:1;flex-direction:column}.g-tab .seg button{flex:none;min-height:56px;margin:0;padding:0 0 0 12px;display:flex;align-items:center;gap:10px;border-top:0;border-left:4px solid transparent}.g-tab svg,.g-tab .go svg{margin:0;flex:none}.g-tab .go{display:flex;align-items:center;justify-content:center;gap:8px}
+ .solo #g-o{bottom:calc(max(var(--safe-b),12px) + var(--off,0px))}.kbd #g-o{bottom:calc(var(--kb) + 8px)}}
 @media(orientation:landscape) and (max-width:700px){.solo .g-tab{margin-right:14px;padding-right:12px}.solo .g-d{grid-template-columns:minmax(0,1fr) minmax(0,2.5fr);column-gap:20px}}

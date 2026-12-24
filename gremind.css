@@ -24,3 +24,4 @@
 @media(max-height:450px){#gro .gri p{-webkit-line-clamp:1}#gro .grb button{min-height:44px}#gro .grb{margin-top:.4em}}
 @media(prefers-reduced-motion:reduce){#gro{animation:none}}
 .grc p{flex:1 1 100%;margin:.4em 0 0;color:var(--text)}.grc .gson:before{content:"";display:inline-block;width:.6em;height:.6em;margin-right:.5em;border-radius:50%;background:var(--accent)}
+.gro_{font-size:.8em}.grh button{margin:0 8px 8px 0}

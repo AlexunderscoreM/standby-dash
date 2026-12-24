@@ -64,7 +64,7 @@ function steps(g,ro){const id=`data-id="${esc(g.id)}"`,out=[],n=G.steps(g),add=(
   out.push(`<div class="g-r g-st${s.done?' on':''}${op?' op':''}" data-key="${esc(s.id)}" style="--d:${Math.min(d,5)}">${tick(s.done,'tick',x,s.t,ro)}<button class="g-t fc" data-ga=sub ${x} ${ro?'disabled':''} aria-expanded=${op}><b>${esc(s.t)}</b></button><em>${s.done?date(G.day(s.done)):s.due?(lf&&G.gap(s.due,G.day())>0?'Since ':'')+date(s.due):''}</em></div>`);
   if(op)out.push(`<div class="g-ed fc" data-key="ed${esc(s.id)}" style="--d:${Math.min(d,5)}"><div class=g-f>${inp('t'+s.id,'Name',`data-en=sub data-ch=ren ${x} maxlength=300 enterkeyhint=done`)+inp('u'+s.id,'Due date',`type=date data-ch=ren ${x}`,'g-dt')}</div><div class=g-ac>${B('und','Add a sub-step','',x)+B('mv','Up','',`${x} data-v=-1 ${i?'':'disabled'}`)+B('mv','Down','',`${x} data-v=1 ${i<a.length-1?'':'disabled'}`)+B('dels','Delete','',x)+B('sub','Done','go',x)}</div></div>`);
   if(S.und==s.id&&!ro)out.push(add('w'+s.id,'Sub-step',s.id,Math.min(d+1,5)));go(s.subs,d+1)});go(g.subs,0);
- return sec('steps','Steps',n.n?`${n.done} of ${n.n} done`:'',(n.n?'':'<p>Break it into small steps you can check off.</p>')+`<div class=g-l>${out.join('')}</div>`+(ro?'':add('a'+g.id,n.n?'Add another step':'First step','',0))+(n.n&&!ro&&!localStorage.gh?'<p>Tap a step to rename it, set a date, move it or add sub-steps.</p>':''))}
+ return sec('steps','Steps',n.n?`${n.done} of ${n.n} done`:'',(n.n?'':'<p>Break it into small steps you can check off.</p>')+`<div class=g-l>${out.join('')}</div>`+(ro?'':add('a'+g.id,n.n?'Add another step':'First step','',0))+(n.n&&!ro&&!localStorage.gh?'<p class=hint>Tap a step to rename it, set a date, move it or add sub-steps.</p>':''))}
 function number(g,ro){const N=g.num,u=N.unit,v=G.value(g),c=G.pace(g),dn=N.to<N.from,id=`data-id="${esc(g.id)}"`,t=G.day(),L_=N.log,wk=c.left>0&&(N.to-v)*(dn?-1:1)>0?Math.abs(N.to-v)/c.left*7:0;
  const x1=[g.due,t,L_.length?L_[L_.length-1][0]:''].sort().pop(),x0=[g.start,L_.length?L_[0][0]:g.start].sort()[0],W=Math.max(1,G.gap(x0,x1)),ys=[N.from,N.to,...L_.map(l=>l[1])],lo=Math.min(...ys),hi=Math.max(...ys),X=d=>(G.gap(x0,d)/W*100).toFixed(2),Y=q=>(100-(q-lo)/(hi-lo)*100).toFixed(2);
  const pts=(L_.length&&L_[0][0]==x0?[]:[[x0,N.from]]).concat(L_),e=pts[pts.length-1];
@@ -75,7 +75,7 @@ function habit(g,ro){const h=G.habit(g),t=G.day(),m=S.mo||t.slice(0,7),f=m+'-01'
  for(let i=0;i<b;i++)c+='<span></span>';
  for(let i=1;i<=n;i++){const d=m+'-'+String(i).padStart(2,'0'),on=g.hab.log[d];c+=`<button class="fc${on?' on':''}${d==t?' now':''}${g.hab.days.includes(G.wd(d))?'':' off'}" data-key=${d} data-ga=keep ${id} data-v=${d} ${d>t||ro?'disabled':''} aria-pressed=${!!on} aria-label="${date(d,{month:'long',day:'numeric'})}"><i>${i}</i></button>`}
  return sec('hab','Habit',g.hab.days.length==7?'Every day':g.hab.days.map(i=>WD[i].slice(0,3)).join(', '),`<div class=g-3><div><b>${h.streak}</b><small>${h.streak==1?'day':'days'} in a row</small></div><div><b>${h.best}</b><small>best so far</small></div><div><b>${h.rate30==null?'–':Math.round(h.rate30*100)+'%'}</b><small>last 30 days</small></div></div>`
-  +`<div class=g-mo>${B('mo','‹','','data-v=-1 aria-label="Month before"')}<b>${date(f,{month:'long',year:'numeric'})}</b>${B('mo','›','',`data-v=1 aria-label="Month after" ${m<t.slice(0,7)?'':'disabled'}`)}</div><div class="g-cal fc">${WD.map(w=>`<small>${w[0]}</small>`).join('')}${c}</div><p>${ro?'':'Tap a day to fill it in. '}Missing one day does not end your streak.</p>`)}
+  +`<div class=g-mo>${B('mo','‹','','data-v=-1 aria-label="Month before"')}<b>${date(f,{month:'long',year:'numeric'})}</b>${B('mo','›','',`data-v=1 aria-label="Month after" ${m<t.slice(0,7)?'':'disabled'}`)}</div><div class="g-cal fc">${WD.map(w=>`<small>${w[0]}</small>`).join('')}${c}</div><p>${ro?'':'<span class=hint>Tap a day to fill it in. </span>'}Missing one day does not end your streak.</p>`)}
 function detail(g){const c=G.pace(g),p=G.progress(g),dn=g.st=='done',id=`data-id="${esc(g.id)}"`,h=G.habit(g),r=!dn&&window.GRemind&&GRemind.ui?GRemind.ui(g):'';
  const full=!dn&&p>=1&&measured(g);
  return`<div class=g-d>${S.fin?`<div class="g-s g-fi fc" data-key=fin><h4>You did it. How did it go?</h4>${area('fin'+g.id,'A few words to look back on (optional)','What worked, what you learned',3)}<div class=g-ac>${B('finish','Finish goal','go',id)+B('fin','Not yet')}</div></div>`:''}<div class=g-lf data-key=lf><h2>${esc(g.t)}</h2><p>${esc(g.area)}</p>`
@@ -104,9 +104,11 @@ function begin(g,v){Object.keys(D).forEach(k=>k.startsWith('f.')&&delete D[k]);c
  const i=IDEAS[v];if(i){D['f.t']=i[0];S.f.on[i[1]]=1;for(const k in i[2])D['f.'+k]=i[2][k]}sc.form=0}
 
 // --- screen ---
+const ICON={today:'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M8 12.2l2.8 2.8L16 9.5',goals:'M4 6h.01M4 12h.01M4 18h.01M9 6h11M9 12h11M9 18h11',map:'M12 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5M5 3.5a1.7 1.7 0 1 0 0 3.4a1.7 1.7 0 0 0 0-3.4M19 5a1.7 1.7 0 1 0 0 3.4a1.7 1.7 0 0 0 0-3.4M17 17a1.7 1.7 0 1 0 0 3.4a1.7 1.7 0 0 0 0-3.4M6.3 6.5l3.8 3.9M14.3 11l3.2-3M13.5 14l2.5 3.3',new:'M12 4v16M4 12h16'};
 const key_=()=>S.f?'form':S.g?'d'+S.g:S.v;
 function view(){if(S.g&&!G.get(S.g))S.g='';const g=!S.f&&S.g&&G.get(S.g),k=key_();
- const tabs=`<div class="seg fc" role=tablist>${VIEWS.map(([v,l])=>`<button role=tab data-ga=v data-v=${v} aria-selected=${v==S.v} class="${v==S.v?'on':''}">${l}</button>`).join('')}</div>${B('new','New goal','go')}`;
+ const ic=k=>solo?`<svg viewBox="0 0 24 24" aria-hidden=true><path d="${ICON[k]}"/></svg>`:'';
+ const tabs=`<div class="seg fc" role=tablist>${VIEWS.map(([v,l])=>`<button role=tab data-ga=v data-v=${v} aria-selected=${v==S.v} class="${v==S.v?'on':''}">${ic(v)}${l}</button>`).join('')}</div>${B('new',ic('new')+'New goal','go')}`;
  const top=S.f?`${B('cancel','Cancel','g-bk')}<span></span>${B('save',S.f.id?'Save changes':'Save goal','go')}`:g?`${B('back','‹ Back','g-bk')}<span></span>${B('edit','Edit','g-tx2','data-id="'+esc(g.id)+'"')}${g.st=='done'?'':B('fin','Finish','')}`
   :solo?'':tabs;
  return(top?`<div class="g-top${S.f||g?' sub':''}">${top}</div>`:'')+(k=='map'?`<div class=g-map data-key=map data-own>${window.GoalMap?'':'<p>The map is on its way.</p>'}</div>`
@@ -201,9 +203,12 @@ app.addEventListener('keydown',e=>{const t=e.target;if(!t.dataset||!t.dataset.d|
 if(solo){const R=document.documentElement,vv=window.visualViewport,typing=()=>{const a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.nodeName)&&a.type!='checkbox'?a:0};
  // the iPhone keyboard lies over the page and iOS slides the page up under it: make the page as tall as what is left instead, and keep it at the top
  const kb=()=>{const a=typing(),k=vv&&vv.scale<1.1&&a?R.clientHeight-vv.height:0,on=k>120,was=document.body.classList.contains('kbd');document.body.classList.toggle('kbd',on);R.style.setProperty('--kb',on?k+'px':'0px');app.style.height=on&&app.contains(a)?vv.height+'px':'';
+  // the smaller of the two heights iOS reports is the part that can be seen and tapped
+  if(!a){const H=Math.round(Math.min(innerHeight,vv&&vv.scale<1.1?vv.height:1e5)),st=navigator.standalone||matchMedia('(display-mode:standalone)').matches,full=innerHeight>innerWidth?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
+   R.style.setProperty('--vh',H+'px');R.style.setProperty('--off',Math.max(0,R.clientHeight-H)+'px');R.style.setProperty('--low',st?Math.max(0,full-H)+'px':'0px')}
   if(!a||app.contains(a)){if(scrollY||vv&&vv.offsetTop>1)scrollTo(0,0)}
   const s=on&&a.closest('.g-v');if(s){const r=a.getBoundingClientRect(),q=s.getBoundingClientRect(),d=r.bottom+12-q.bottom,u=r.top-34-q.top;if(d>0)s.scrollTop+=Math.min(d,Math.max(0,u));else if(u<0&&!was)s.scrollTop+=u}};
- if(vv)['resize','scroll'].forEach(n=>vv.addEventListener(n,kb));document.addEventListener('focusout',()=>setTimeout(()=>{if(!typing()){kb();scrollTo(0,0)}},150));addEventListener('orientationchange',()=>setTimeout(kb,300));
+ if(vv)['resize','scroll'].forEach(n=>vv.addEventListener(n,kb));document.addEventListener('focusout',()=>setTimeout(()=>{if(!typing()){kb();scrollTo(0,0)}},150));addEventListener('resize',kb);addEventListener('pageshow',kb);document.addEventListener('visibilitychange',()=>setTimeout(kb,300));addEventListener('orientationchange',()=>[300,900].forEach(t=>setTimeout(kb,t)));kb();
  // a swipe in from the left edge goes back
  let e0=null;const pt=e=>e.changedTouches[0];
  document.addEventListener('touchstart',e=>{tch=e.touches.length;const p=pt(e);e0=tch==1&&p.clientX<28&&S.g&&!S.f&&app.contains(e.target)?p:null},{passive:true});
