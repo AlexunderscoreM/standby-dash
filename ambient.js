@@ -63,28 +63,31 @@ function matters(b){const t=b.dataset.t,x=b.textContent,now_=Date.now();
  if(t=='focus')return window.Focus&&Focus.on()?[3,'']:[-1];
  if(t=='music'&&sp&&now&&now.on)return[2.5,'Playing '+now.name];
  return[0]}
+const playing=()=>!!(sp&&now&&now.on&&now.id&&Date.now()-now.at<6e4);
 // every stop in the rotation, with its weight: relevant pages come round more often, pages that aren't set up rarely
 function stops(){const o=[];let best=[0,''];
  document.querySelectorAll('#pages section').forEach((s,i)=>{const m=[...s.querySelectorAll('.f:not(.bk) .b')].map(matters);if(!m.length)return;
   m.forEach(x=>{if(x[0]>best[0])best=x});o.push({k:'p'+i,i,w:m.every(x=>x[0]<0)?.15:1+Math.min(7,m.reduce((a,x)=>a+Math.max(0,x[0]),0))})});
- if(sp&&now&&now.on&&!$('#pages .b[data-t=music]')){o.push({k:'music',w:3});if(best[0]<2.5)best=[2.5,`Playing ${now.name}`]}
+ // while music plays or a focus timer runs, each has its own full screen in the rotation
+ if(playing()){o.push({k:'music',w:4});if(best[0]<2.5)best=[2.5,`Playing ${now.name}`]}
+ if(window.Focus&&Focus.on()&&!$('#pages .b[data-t=focus]'))o.push({k:'focus',w:4});
  o.push({k:'amb',w:1.6});return{o,line:best[1]}}
 
 // --- idle rotation ---
-let last=+sessionStorage.lt||Date.now(),idle=false,hold=null,at=0,when={},on='',busyT=0,eat=0,spot=0,sc=-1;
-const busy=()=>!!$('#zoom .lyr')&&!!(now&&now.on)||B.classList.contains('edit')||!!$('dialog[open]')||!$('#card').hidden||!$('#bp').hidden||!!$('.flipped')||!!$('#zoom .spset')||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName);
-// left on a running focus timer: only that page and the ambient screen take turns, and both show the time left
-function next(){const{o,line}=stops(),n=Date.now(),c=o.filter(x=>x.k!=on&&(!(hold&&Focus.on())||x.k=='amb'||x.i==hold.i));at=n;if(!c.length)return;
+let last=+sessionStorage.lt||Date.now(),idle=false,mz=false,at=0,when={},on='',busyT=0,eat=0,spot=0,sc=-1;
+const busy=()=>!idle&&!mz&&!!$('#zoom .lyr')&&!!(now&&now.on)||B.classList.contains('edit')||!!$('dialog[open]')||!$('#card').hidden||!$('#bp').hidden||!!$('.flipped')||!!$('#zoom .spset')||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName);
+// mz: the music screen was opened by the rotation, so it doesn't count as someone reading the lyrics
+function next(){const{o,line}=stops(),n=Date.now(),c=o.filter(x=>x.k!=on);at=n;if(!c.length)return;
  c.forEach(x=>x.v=x.w*(n-(when[x.k]||n-6e4*5)));const x=c.sort((a,b)=>b.v-a.v)[0];go(x,line)}
 function go(x,line){on=x.k;when[on]=Date.now();B.classList.add('sw');clearTimeout(busyT);busyT=setTimeout(()=>{
   if(!idle)return B.classList.remove('sw');
   B.classList.toggle('amb',x.k=='amb');if(!$('#zoom').hidden)zoom();
   if(x.k=='amb'){cur=['field','rings','day'][sc=(sc+1)%3];spot=(spot+1+Math.floor(Math.random()*4))%6;text(line)}
-  else if(x.k=='music')zoomTo('music');else{const p=$('#pages');p.scrollLeft=x.i*p.clientWidth;Motion.enter(x.i)}
+  else if(x.k=='music'||x.k=='focus'){zoomTo(x.k);mz=x.k=='music'}else{const p=$('#pages');p.scrollLeft=x.i*p.clientWidth;Motion.enter(x.i)}
   B.classList.remove('sw')},700)}
 let ln='';function text(l){if(l!=null)ln=l;const d=new Date(),p=parts(d,C.set.tz),f=window.Focus&&Focus.line();tx.className='s'+spot;tx.firstChild.textContent=f?f[0]:p.hour+':'+p.minute;
- tx.lastChild.textContent=f?f[1]:ln||d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',timeZone:C.set.tz})+(wet?`, ${Math.round(wet.temperature_2m)}°`:'')}
-function start(){idle=true;hold=window.Focus&&Focus.on()&&Focus.here()?{i:idx()}:null;when={};on='p'+idx();when[on]=Date.now();B.classList.add('idle');next()}
+ tx.lastChild.textContent=f?f[1]+(playing()?'. Playing '+now.name:''):ln||d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',timeZone:C.set.tz})+(wet?`, ${Math.round(wet.temperature_2m)}°`:'')}
+function start(){idle=true;when={};on='p'+idx();when[on]=Date.now();B.classList.add('idle');next()}
 function wake(e){last=Date.now();try{sessionStorage.lt=last}catch{}if(!idle)return;
  // the touch that wakes the ambient screen, or lands on the hidden buttons, does nothing else
  if(B.classList.contains('amb')||B.classList.contains('sw')||(e&&e.clientY>=$('#dock').getBoundingClientRect().top))eat=Date.now();
@@ -95,7 +98,7 @@ addEventListener('click',e=>{if(Date.now()-eat<800){eat=0;e.stopPropagation();e.
 // --- burn-in: everything glides along a slow, never-repeating path that covers most of the margin ---
 function drift(){const s=$('#pages section'),m=s?parseFloat(getComputedStyle(s).paddingLeft)||16:16,a=Math.min(m,parseFloat(getComputedStyle($('#app')).paddingBottom)||16)*.7,t=Date.now()/1e3;
  const x=Math.round(a*sin(t/67)),y=Math.round(a*sin(t/105+1));$('#app').style.transform=`translate(${x}px,${y}px)`;tx.style.transform=`translate(${Math.round(x*2.2)}px,${Math.round(y*2.2)}px)`}
-setInterval(()=>{if(document.hidden)return;drift();const c=cfg(),n=Date.now();if(B.classList.contains('amb'))text();
+setInterval(()=>{if(document.hidden)return;drift();if($('#zoom').hidden)mz=false;const c=cfg(),n=Date.now();if(B.classList.contains('amb'))text();
  if(!c.cyc||busy()){if(idle)wake();return}
  if(!idle){if(n-last>=Math.max(.2,+c.wait||2)*($('#zoom .T-msg')?5:1)*6e4)start()}else if(n-at>=Math.max(8,+c.sec||30)*1e3)next()},1e3);
 
