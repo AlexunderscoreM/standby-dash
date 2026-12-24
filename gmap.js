@@ -67,7 +67,8 @@ let ca,sa,cb,sb;const aim=()=>{ca=cos(V.a);sa=sin(V.a);cb=cos(V.b);sb=sin(V.b)};
 const deep=(x,y,z)=>y*sb+(z*ca-x*sa)*cb;
 // a point on the screen: X, Y, s size there, f how clear it is (far away is dimmer)
 function prj(x,y,z,o){const d0=deep(x,y,z);x-=V.tx;y-=V.ty;z-=V.tz;const z1=z*ca-x*sa,d=y*sb+z1*cb,s=V.z*FAR*R/max(R*.35,FAR*R+d);o.X=W/2+V.ox+(x*ca+z*sa)*s;o.Y=H/2+V.oy+(y*cb-z1*sb)*s;o.s=s;o.dp=d0;o.f=clamp(.68-.42*d0/R,.22,1);return o}
-function fit(soft){const b=yr?.8:.22,w=max(60,(W-pr)/2-(W<560?8:60)),h=max(50,(H-pb)/2-min(30,H*.06)),up=yr?R*sin(b):R*.86,z=min(w/R,h/up)/1.08;zf=min(z,1.25);fly({a:soft||touched?V.a:.5,b,z:zf,tx:0,ty:0,tz:0,ox:-pr/2,oy:-pb/2},soft)}
+function fit(soft){const b=yr?.8:.22,w=max(60,(W-pr)/2-(W<560?8:60)),h=max(50,(H-pb)/2-min(30,H*.06)),up=yr?R*sin(b):R*.86,z=min(w*(solo&&!yr&&H>W?1.22:1)/R,h/up)/1.08; // a phone held upright: closer, the edges come round as it turns
+ zf=min(z,1.25);fly({a:soft||touched?V.a:.5,b,z:zf,tx:0,ty:0,tz:0,ox:-pr/2,oy:-pb/2},soft)}
 let zf=1;
 function fly(v,soft=true){va_=vb_=0;v={...V,...v};v.a=V.a+((v.a-V.a)%T2+T2*1.5)%T2-PI;if(soft&&!still()&&W)va={f:{...V},v,t:performance.now()};else{va=null;V=v}need()}
 const face=(n,v)=>({a:Math.atan2(n.tx,-n.tz),tx:n.tx,ty:n.ty,tz:n.tz,...v}); // turned so that n is on the near side

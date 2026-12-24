@@ -14,7 +14,7 @@ const kind=()=>{const c=wet?wet.weather_code:0;return (c>=71&&c<=77)||c==85||c==
 const wave=(x,i,t)=>sin(x*.0042+t*.05+i*.33)*.5+sin(x*.0091-t*.037+i*.21)*.3+sin(x*.0017+t*.021-i*.12)*.7;
 // touch the screen and a wave runs out through the lines
 let rp=[];const rip=(x,y)=>{let o=0;for(const r of rp){const a=(Date.now()-r.t)/1e3,d=Math.hypot(x-r.x,y-r.y),f=d-a*Math.max(W,H)*.75;o+=sin(f*.045)*Math.exp(-f*f/9e3)*26*Math.max(0,1-a/1.5)}return o};
-if(!matchMedia('(prefers-reduced-motion:reduce)').matches)addEventListener('pointerdown',e=>{if(rp.length>3)rp.shift();rp.push({x:e.clientX,y:e.clientY,t:Date.now()});cv.classList.add('rip')},true);
+if(!solo&&!matchMedia('(prefers-reduced-motion:reduce)').matches)addEventListener('pointerdown',e=>{if(rp.length>3)rp.shift();rp.push({x:e.clientX,y:e.clientY,t:Date.now()});cv.classList.add('rip')},true);
 const S={
  // contour lines: taller and quicker in wind, with rain or snow falling through
  field(t){const n=22,wind=wet?wet.wind_speed_10m:5,am=H*.05*(1+Math.min(wind,30)/12),tt=t*(1+Math.min(wind,30)/15),hot=Math.floor(t/20)%n,st=Math.max(10,W/80);
@@ -103,7 +103,7 @@ addEventListener('click',e=>{if(Date.now()-eat<800){eat=0;e.stopPropagation();e.
 // --- burn-in: everything glides along a slow, never-repeating path that covers most of the margin ---
 function drift(){const s=$('#pages section'),m=s?parseFloat(getComputedStyle(s).paddingLeft)||16:16,a=Math.min(m,parseFloat(getComputedStyle($('#app')).paddingBottom)||16)*.7,t=Date.now()/1e3;
  const x=Math.round(a*sin(t/67)),y=Math.round(a*sin(t/105+1));$('#app').style.transform=`translate(${x}px,${y}px)`;tx.style.transform=`translate(${Math.round(x*2.2)}px,${Math.round(y*2.2)}px)`}
-setInterval(()=>{if(document.hidden)return;drift();if($('#zoom').hidden)mz=false;const c=cfg(),n=Date.now();if(B.classList.contains('amb'))text();
+if(!solo)setInterval(()=>{if(document.hidden)return;drift();if($('#zoom').hidden)mz=false;const c=cfg(),n=Date.now();if(B.classList.contains('amb'))text();
  if(!c.cyc||busy()){if(idle)wake();return}
  if(!idle){if(n-last>=Math.max(.2,+c.wait||2)*($('#zoom .T-msg')?5:1)*6e4)start()}else if(n-at>=Math.max(8,+c.sec||30)*1e3)next()},1e3);
 
@@ -112,5 +112,5 @@ const ui=()=>{const c=cfg();$('#ambs').innerHTML=`<label class=ck><input type=ch
 $('#thm').addEventListener('click',ui);
 $('#ambs').addEventListener('input',e=>{const k=e.target.dataset.a;if(!k)return;const v=e.target.type=='checkbox'?e.target.checked:+e.target.value;if(v===0)return;C.set.amb={...C.set.amb,[k]:v};save()});
 $('#ambs').addEventListener('click',e=>{if(e.target.id!='anow')return;e.target.blur();hide($('#tdlg'));edit(false);start()});
-size();paint();drift();draw();
+if(!solo){size();paint();drift();draw()} // goals only on a phone: no background, no drift, no rotation
 return{start,wake,next,stops,go,get idle(){return idle},get on(){return on},set scene(v){cur=v}}})();

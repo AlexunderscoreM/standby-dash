@@ -30,5 +30,5 @@ function tick(){const t=$('#zoom .T-music');if(!t||document.hidden)return;let i,
   T=!h&&k=='timed'?i.lines:[];ln=T.length?[...list.querySelectorAll('button')]:[];cur=-1;at=-2;hold=0}
  if(T.length)follow(fresh)}
 const m=L.music;L.music=async b=>{const h=await m(b);if(b.closest('#zoom'))tick();return h};
-setInterval(tick,150);
+if(!solo)setInterval(tick,150);
 return{tick,tap:x=>{const v=x.closest('[data-v]'),b=x.closest('[data-n]');if(v){tab=v.dataset.v;tick()}else if(b&&T[b.dataset.n]){hold=0;at=-2;spSeek(Math.round(T[b.dataset.n][0]));follow()}}}})();

@@ -107,5 +107,5 @@ function frame(t){raf=0;const dt=Math.min(100,t-prev||16);prev=t;if(box.hidden||
  if(open||quiet<3)raf=requestAnimationFrame(frame)}
 const wake=()=>{quiet=0;if(!raf)raf=requestAnimationFrame(frame)};
 let was='',pz=0;function watch(){const v=!!(sp&&now&&now.id&&now.id!='ad'&&Date.now()-spOn<3e5);if(box.hidden==v){box.hidden=!v;box.parentNode.classList.toggle('on',v);if(!v){panel(0);Ear.stop()}fitAll()}if(!v)return;sync();if(now.id!=was){was=now.id;taps=[];label()}tempo();info();if(Ear.on&&!now.on){if(!pz)pz=Date.now();if(Date.now()-pz>1e4)Ear.stop()}else pz=0;if(document.hidden)Ear.stop();if(open)label();if(now.on&&!S.off||open)wake()}
-setInterval(watch,250);document.addEventListener('visibilitychange',watch);
+if(!solo)setInterval(watch,250);document.addEventListener('visibilitychange',watch);
 return{Ear,info,pos,song,beat:()=>beat(song()),get:()=>({...song(),z:sc,val,H:[...H],G:[...GL],src,at:pos(),raf:!!raf}),tapAt}})();

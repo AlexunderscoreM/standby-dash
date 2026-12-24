@@ -6,7 +6,9 @@ iPad StandBy-style dashboard. A static PWA with no build step and no server.
 **Dock:** configurable hot-key buttons (URL / Shortcut / webhook).
 **Behavior:** swipe between pages. Tap a tile to see it full screen. Press and hold to edit, then drag to reorder, ✕ to remove, or tap the letter (S, M, L, W) to resize. Night mode turns everything red on black, 22:00–06:00. The screen glides slowly against burn-in.
 
-**Goals:** tap Goals in the bottom bar, or swipe to the last page. Set goals of any length, with steps inside steps, a number to reach, or a habit on chosen days. Map shows everything you've finished. Reminders show while the dashboard is open; use a reminder's calendar buttons to be alerted when it's closed. Goals are saved on that device only: the iPad and iPhone don't share them. Config includes them, so copy that text to back up or move them.
+**Goals:** tap Goals in the bottom bar, or swipe to the last page. Set goals of any length, with steps inside steps, a number to reach, or a habit on chosen days. Map shows everything you've finished. Reminders show while the dashboard is open; use a reminder's calendar buttons to be alerted when it's closed. Config includes them, so copy that text to back them up.
+
+**Goals on your phone:** on the Goals page, under Today, tap the phone button, allow Google, then scan the code with the iPhone camera, open it in Safari, Share → Add to Home Screen, and connect the same Google account there. Both keep themselves the same through a hidden folder in your own Google Drive that only this app can use. While the Google project is in "Testing", Google asks you to sign in again about once a week.
 
 **Ambient mode:** after 2 minutes without a touch, the dashboard cycles through your pages and full-screen graphics, showing what matters now more often (a meeting soon, new mail, low Claude usage, bad weather). While music plays, the Spotify screen with lyrics takes a turn, and so does a running focus timer. Touch to stop. Change or start it in edit mode → Theme → Ambient. Leave cycling on for the best burn-in protection.
 
@@ -15,7 +17,7 @@ Settings → Pages → Deploy from branch `main` / root. Private repos need a pa
 On the iPad: Safari → open the site → Share → Add to Home Screen. Also set Settings → Display & Brightness → Auto-Lock → Never.
 
 ## Google sign-in (one-time, ~10 min)
-1. console.cloud.google.com → new project → enable **Gmail API** and **Google Calendar API**.
+1. console.cloud.google.com → new project → enable **Gmail API**, **Google Calendar API** and, to sync goals with a phone, **Google Drive API**.
 2. APIs & Services → OAuth consent screen → External → add yourself as a **Test user**.
 3. Credentials → Create → **OAuth client ID** → Web application → Authorized JavaScript origin: `https://alexunderscorem.github.io` and Authorized redirect URI: `https://alexunderscorem.github.io/standby-dash/` (exact, with trailing slash).
 4. On the iPad: edit mode (long-press) → Config → set `set.gid` to the client ID. Tap a Calendar/Mail tile → sign in.

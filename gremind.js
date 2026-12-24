@@ -2,25 +2,30 @@
 /* Goal reminders. Loads after goals.js and before gpage.js. Two layers:
    1. While the dashboard is open, a banner (#gro) over any page at the reminder's time. Missed ones wait on the goals page until the day ends.
    2. "Add to calendar" links, because a web app can't alert while it is closed. The calendar copy is separate from then on.
-   The reminders live in the goals (rem, see goals.js). Here only localStorage.gr = {sn:{id:{d: its day, at: ms it comes back}}, sh:{id:{d: its day, u: ms the banner goes away by itself}}}.
+   The reminders live in the goals (rem, see goals.js). Here only localStorage.gr = {sn:{id:{d: its day, t: its time, at: ms it comes back}}, sh:{id:{d: its day, t: its time, u: ms the banner goes away by itself}}}.
+   A reminder dismissed, ticked or changed on another device goes quiet here once that arrives; putting one off is for this device only.
    Sound: C.set.gr = {snd: 1}. Times are wall-clock times in the dashboard's time zone, so clock changes need no special care: a skipped time counts as reached. */
 window.GRemind=(()=>{
 const M=6e4,LATER=30*M,STAY=10*M,KEEP=60*M,DN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const now=()=>Goals.clock?Goals.clock():Date.now(),two=x=>String(x).padStart(2,'0'),mins=t=>+t.slice(0,2)*60+ +t.slice(3);
-const wall=(n=now())=>({d:Goals.day(n),m:new Intl.DateTimeFormat('en-US',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:C.set.tz}).format(new Date(n))}),at=t=>tm(new Date(2020,0,1,+t.slice(0,2),+t.slice(3)));
+let wz,wfm;const wf=()=>wfm&&wz===C.set.tz?wfm:(wz=C.set.tz,wfm=new Intl.DateTimeFormat('en-US',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:C.set.tz}));
+const wall=(n=now())=>({d:Goals.day(n),m:wf().format(new Date(n))}),at=t=>tm(new Date(2020,0,1,+t.slice(0,2),+t.slice(3)));
 const snd=()=>({snd:1,...C.set.gr}).snd,ed=()=>document.body.classList.contains('edit');
 const read=()=>{let s;try{s=JSON.parse(localStorage.gr)}catch{}s=s||{};return{sn:s.sn||{},sh:s.sh||{}}};
 const write=f=>{const s=read(),y=Goals.add(wall().d,-1);f(s);[s.sn,s.sh].forEach(o=>Object.keys(o).forEach(k=>{if(!o[k]||!(o[k].d>=y))delete o[k]}));try{localStorage.gr=JSON.stringify(s)}catch{}};
 
+// what this device noted for a reminder. It no longer counts once the time was changed, or a put-off one was dismissed, on another device
+const note=(o,r,b)=>{const x=o[r.id];return x&&(!x.t||x.t==r.time)&&!(b&&r.last>=x.d)?x:null};
+
 // --- what is due: every open reminder as {g, r, day it belongs to, at: when a put-off one came back} ---
 function open(n=now()){const w=wall(n),S=read(),o=[];Goals.all.forEach(g=>{if(g.st!='active')return;const kept=d=>!!(g.hab&&g.hab.log[d]),born=wall(g.made);
- g.rem.forEach(r=>{if(!r.on)return;const s=S.sn[r.id],h=S.sh[r.id];
+ g.rem.forEach(r=>{if(!r.on)return;const s=note(S.sn,r,1),h=note(S.sh,r);
   if(s&&n<s.at)return;if(s&&!kept(s.d)&&(s.d==w.d||n<s.at+KEEP))return o.push({g,r,day:s.d,at:s.at}); // put off past midnight: still counts for an hour
   if(r.days.includes(Goals.wd(w.d))&&g.start<=w.d&&r.last<w.d&&!kept(w.d)&&!(born.d==w.d&&born.m>=r.time)&&(r.time<=w.m||h&&h.d==w.d))o.push({g,r,day:w.d})})});return o}
 const group=a=>{const o=[];a.sort((x,y)=>x.r.time<y.r.time?-1:1).forEach(x=>{const e=o.find(e=>e.g==x.g);if(e){e.all.push(x);e.r=x.r;e.day=x.day}else o.push({...x,all:[x]})});return o}; // one line per goal
-const due=()=>group(open()),pop=()=>{const S=read(),n=now();return group(open(n).filter(x=>{const h=S.sh[x.r.id];return h&&h.d==x.day&&h.u>n}))};
+const due=()=>group(open()),pop=()=>{const S=read(),n=now();return group(open(n).filter(x=>{const h=note(S.sh,x.r);return h&&h.d==x.day&&h.u>n}))};
 // the next one to come: {id, goal, t title, day, time, label}
-function next(){const n=now(),w=wall(n),S=read(),o=[];Goals.all.forEach(g=>{if(g.st=='active')g.rem.forEach(r=>{if(!r.on)return;const s=S.sn[r.id];if(s&&s.at>n&&!(g.hab&&g.hab.log[s.d])){const p=wall(s.at);o.push({g,r,day:p.d,time:p.m})}
+function next(){const n=now(),w=wall(n),S=read(),o=[];Goals.all.forEach(g=>{if(g.st=='active')g.rem.forEach(r=>{if(!r.on)return;const s=note(S.sn,r,1);if(s&&s.at>n&&!(g.hab&&g.hab.log[s.d])){const p=wall(s.at);o.push({g,r,day:p.d,time:p.m})}
   for(let i=0,d=w.d>g.start?w.d:g.start;i<8;i++,d=Goals.add(d,1))if(r.days.includes(Goals.wd(d))&&(d>w.d||r.time>w.m&&r.last<d)&&!(g.hab&&g.hab.log[d])){o.push({g,r,day:d,time:r.time});break}})});
  const x=o.sort((a,b)=>a.day+a.time<b.day+b.time?-1:1)[0];if(!x)return null;const k=Goals.gap(w.d,x.day);
  return{id:x.r.id,goal:x.g,t:x.g.t,day:x.day,time:x.time,label:(k<1?'Today':k<2?'Tomorrow':k<7?DN[Goals.wd(x.day)]:day_(x.day))+' at '+at(x.time)}}
@@ -30,8 +35,8 @@ const day_=d=>new Date(d+'T12:00Z').toLocaleDateString('en-US',{month:'short',da
 let last=0,lw=null,sig='',box=document.createElement('div');box.id='gro';box.className='gr';box.dataset.gr='pop';box.hidden=true;box.setAttribute('role','status');document.body.append(box);
 function tick(){if(document.hidden)return;const n=now(),w=wall(n),S=read(),on=last&&n>=last&&n-last<90e3,nw=[];
  // only show what came due while this was open (or in the last 2 minutes); anything older waits quietly on the goals page
- open(n).forEach(x=>{const h=S.sh[x.r.id];if(h&&h.d==x.day)return;if(x.at?n-x.at<=2*M||on&&last<x.at:mins(w.m)-mins(x.r.time)<=2||on&&(lw.d<w.d||lw.m<x.r.time))nw.push(x)});
- last=n;lw=w;if(nw.length){write(s=>nw.forEach(x=>s.sh[x.r.id]={d:x.day,u:n+STAY}));chime()}
+ open(n).forEach(x=>{const h=note(S.sh,x.r);if(h&&h.d==x.day)return;if(x.at?n-x.at<=2*M||on&&last<x.at:mins(w.m)-mins(x.r.time)<=2||on&&(lw.d<w.d||lw.m<x.r.time))nw.push(x)});
+ last=n;lw=w;if(nw.length){write(s=>nw.forEach(x=>s.sh[x.r.id]={d:x.day,t:x.r.time,u:n+STAY}));chime()}
  bar();const s=JSON.stringify(due().map(x=>[x.g.id,x.r.id]));if(s!=sig){sig=s;draw()}}
 const bar=()=>{const p=pop(),h=p.length?list(p):'';if(box._h!==h){box._h=h;box.innerHTML=h;box.hidden=!h;box.classList.toggle('many',p.length>1)}};
 // gpage.js redraws itself when a goal changes; this is for everything only known here
@@ -52,7 +57,7 @@ function ui(g){const r=g.rem,h=`<h4>Reminders</h4>`+r.map(r=>{const f=first(g,r)
   +(help==r.id?`<div class=grh><p>Safari should open. If it didn't:</p>${B('share','Share the file')}${B('copy','Copy a link to open in Safari')}</div>`:'')+'</div>'}).join('')
   +(gone&&gone.g==g.id?`<div class=gru><span>Deleted the ${at(gone.r.time)} reminder</span>${B('undo','Undo')}</div>`:'')
   +`<div class=grf>${B('add',r.length?'Add another':'Add a reminder',r.length?'':'go')}${r.length?`<label class=ck><input type=checkbox data-gs ${snd()?'checked':''}> Chime</label>`:''}</div>`
-  +(r.length?`<p>The dashboard can only remind you while it is open on the screen. A calendar reminder alerts you with everything closed. ${C.set.gid&&window.GSync?'Google alerts come from the Google Calendar app, or from Apple Calendar if your Google account is added there. Changes here update Google, but not one you added to Apple Calendar.':"In Google, set the notification to 0 minutes before you save. Changing or deleting a reminder here doesn't change the one in your calendar."}</p>`:'');return`<div class="fc gr grui" data-gr=ui data-g="${esc(g.id)}">${h}</div>`}
+  +(r.length?`<p>${solo?'This app can only remind you while it is open.':'The dashboard can only remind you while it is open on the screen.'} A calendar reminder alerts you with everything closed. ${C.set.gid&&window.GSync?'Google alerts come from the Google Calendar app, or from Apple Calendar if your Google account is added there. Changes here update Google, but not one you added to Apple Calendar.':"In Google, set the notification to 0 minutes before you save. Changing or deleting a reminder here doesn't change the one in your calendar."}</p>`:'');return`<div class="fc gr grui" data-gr=ui data-g="${esc(g.id)}">${h}</div>`}
 
 // --- calendar copies ---
 const flat=s=>s.replace(/-|:/g,''),RD=['SU','MO','TU','WE','TH','FR','SA'];
@@ -75,7 +80,7 @@ const ics=(g,r)=>{const[a,b]=span(g,r);return['BEGIN:VCALENDAR','VERSION:2.0','P
 /* iPhone and iPad offer "Add to Calendar" only when Safari itself opens a text/calendar address. Not through a download, a data: address or the share sheet, and not dependably inside a Home Screen app.
    So Safari goes straight to the file, and the Home Screen app first opens this page in Safari with the event after the # (which never leaves the device). */
 const ios=/iP(ad|hone|od)/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
-const link=(g,r)=>location.href.split('#')[0]+'#ics='+encodeURIComponent(JSON.stringify({id:g.id,t:g.t,plan:about(g),start:g.start,due:g.due,r:{id:r.id,time:r.time,days:r.days}}));
+const link=(g,r)=>location.origin+location.pathname+'#ics='+encodeURIComponent(JSON.stringify({id:g.id,t:g.t,plan:about(g),start:g.start,due:g.due,r:{id:r.id,time:r.time,days:r.days}}));
 const file=(g,r)=>new File([ics(g,r)],'reminder.ics',{type:'text/calendar'});
 function save_(g,r){const u=URL.createObjectURL(new Blob([ics(g,r)],{type:'text/calendar;charset=utf-8'}));if(ios)location.href=u;else{const a=document.createElement('a');a.href=u;a.download='reminder.ics';document.body.append(a);a.click();a.remove()}setTimeout(()=>URL.revokeObjectURL(u),6e4)}
 const canShare=f=>{try{return!!(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}))}catch{return false}};
@@ -96,7 +101,7 @@ const arm=r=>{const w=wall();write(s=>{delete s.sn[r.id];delete s.sh[r.id]});r.l
 function commit(){clearTimeout(dt);const d=draft;draft={};Goals.all.forEach(g=>{if(g.rem.some(r=>d[r.id]&&d[r.id]!=r.time))put(g,a=>a.forEach(r=>{if(d[r.id]&&d[r.id]!=r.time){r.time=d[r.id];arm(r)}}))})}
 const DO={
  done(b,a){const x=a.find(x=>x.g.id==b.dataset.g);if(!x)return;if(x.g.hab)Goals.keep(x.g.id,x.day,true);settle([x]);if(!x.g.hab)show_(x.g.id)},
- later(b,a){const t=now()+LATER;write(s=>a.forEach(e=>e.all.forEach(x=>{s.sn[x.r.id]={d:x.day,at:t};delete s.sh[x.r.id]})))},
+ later(b,a){const t=now()+LATER;write(s=>a.forEach(e=>e.all.forEach(x=>{s.sn[x.r.id]={d:x.day,t:x.r.time,at:t};delete s.sh[x.r.id]})))},
  skip(b,a){settle(a)},
  add(b,a,g){const r={time:'09:00',days:g.hab?g.hab.days:[0,1,2,3,4,5,6],on:true};arm(r);put(g,a=>a.push(r))},
  del(b,a,g,r){gone={g:g.id,r,i:g.rem.indexOf(r)};setTimeout(k=>{if(gone==k){gone=null;draw()}},1e4,gone);put(g,a=>a.splice(gone.i,1))},

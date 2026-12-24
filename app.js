@@ -6,6 +6,15 @@ const DEF={set:{city:'New York',ntfy:'',gid:'',nightFrom:22,nightTo:6,uadded:1,u
  dock:[{i:'🎵',l:'Music',k:'spotify',v:''},{i:'🎯',l:'Goals',k:'goals',v:''}]};
 const PRE={Swiss:{bg:'#000000',tile:'#161616',text:'#ffffff',sub:'#949494',accent:'#f5c400'},Dark:{bg:'#000000',tile:'#1c1c1e',text:'#ffffff',sub:'#8e8e93',accent:'#0a84ff'},Midnight:{bg:'#0b1020',tile:'#161d36',text:'#e8ecff',sub:'#8791b8',accent:'#7c9cff'},Forest:{bg:'#06100a',tile:'#10241a',text:'#e6f4ea',sub:'#7fa38c',accent:'#34c759'},Sunset:{bg:'#14080a',tile:'#2a1216',text:'#fff1e6',sub:'#c49a8a',accent:'#ff9f0a'},Light:{bg:'#f2f2f7',tile:'#ffffff',text:'#1c1c1e',sub:'#6e6e73',accent:'#007aff'}};
 let C;try{C=JSON.parse(localStorage.c)}catch{}C=C||JSON.parse(JSON.stringify(DEF));
+// goals only, for a phone: opened with ?goals (from the code the iPad shows), or a phone that has never been here. The layout from before is kept in localStorage.full
+const Q=new URLSearchParams(location.search);
+if(!C.set.solo&&(Q.has('goals')||(C.set.solo==null&&!localStorage.c&&Math.min(screen.width,screen.height)<500&&navigator.maxTouchPoints>0))){
+ if(localStorage.c)localStorage.full=localStorage.c;else Object.assign(C,JSON.parse(JSON.stringify(DEF)),{full:undefined});
+ for(let i=2;i<9;i++)C.set['v'+i]=1;C.set.uadded=C.set.ushrunk=1;C.set.solo=1;C.set.amb={...C.set.amb,cyc:false};C.pages=[[{t:'goals',s:'w'}]];C.dock=[];localStorage.c=JSON.stringify(C)}
+if(Q.get('gid')&&!C.set.gid){C.set.gid=Q.get('gid').trim();localStorage.c=JSON.stringify(C)}
+const solo=!!C.set.solo;document.body.classList.toggle('solo',solo);
+// back to the whole dashboard, with the layout from before
+const unsolo=()=>{let f;try{f=JSON.parse(localStorage.full)}catch{}const s=C.set;C=f||JSON.parse(JSON.stringify(DEF));C.set={...C.set,gid:s.gid,gds:s.gds,gcw:s.gcw,solo:0};save();location.replace(location.pathname)};
 if(C.set.uauto==null)C.set.uauto=true;
 if(!C.set.ushrunk){C.set.ushrunk=1;C.pages.forEach(p=>p.forEach(t=>{if(t.t=='usage')t.s='m'}));localStorage.c=JSON.stringify(C)}
 if(!C.set.uadded){C.set.uadded=1;if(!C.pages.some(p=>p.some(t=>t.t=='usage')))C.pages.push([{t:'usage',s:'m'}]);localStorage.c=JSON.stringify(C)}if(!C.set.urefresh)C.set.urefresh=2;
@@ -29,7 +38,7 @@ if(!C.set.v8){C.set.v8=1;if(!C.pages.some(p=>p.some(t=>t.t=='goals')))C.pages.pu
 if(C.pages.some(p=>p.some(t=>t.t=='code'))){C.pages=C.pages.map(p=>{if(p.map(t=>t.t+t.s).join()=='pacem,todaym,codem,statsm')p[0].s='w';return p.filter(t=>t.t!='code')});delete C.set.repo;localStorage.c=JSON.stringify(C)}
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,p)=>{const y=rgb(b);return `rgb(${rgb(a).map((v,i)=>Math.round(v+(y[i]-v)*p))})`};
 const applyTheme=()=>{const t=C.theme={...PRE.Swiss,...C.theme},[r,g,b]=rgb(t.accent),
- v={...t,line:mix(t.bg,t.text,.17),ctl:mix(t.tile,t.text,.1),on:r*.3+g*.59+b*.11>140?'#000':'#fff'};for(const k in v)document.documentElement.style.setProperty('--'+k,v[k])};applyTheme();
+ v={...t,line:mix(t.bg,t.text,.17),ctl:mix(t.tile,t.text,.1),on:r*.3+g*.59+b*.11>140?'#000':'#fff'};for(const k in v)document.documentElement.style.setProperty('--'+k,v[k]);if(solo)document.body.classList.toggle('lit',rgb(t.bg)[1]>140)};applyTheme();
 const save=()=>localStorage.c=JSON.stringify(C);
 const J=async(u,o)=>{const r=await fetch(u,o);if(!r.ok)throw Error(r.status);return r.json()};
 
@@ -37,14 +46,18 @@ const J=async(u,o)=>{const r=await fetch(u,o);if(!r.ok)throw Error(r.status);ret
 let tok;try{tok=JSON.parse(localStorage.g)}catch{}
 const G=u=>{if(!C.set.gid)throw Error('gid');if(!tok||tok.e<Date.now())throw Error('signin');return J(u,{headers:{Authorization:'Bearer '+tok.t}})};
 // goal reminders write to the calendar, and ask for that only once they are used (gsync.js)
-const signIn=()=>{const st=crypto.getRandomValues(new Uint32Array(2)).join('');localStorage.gs=st;
- location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:C.set.gid,redirect_uri:location.origin+location.pathname,response_type:'token',state:st,include_granted_scopes:'true',
-  scope:'https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/calendar.readonly'+(C.set.gcw?' https://www.googleapis.com/auth/calendar.events':'')});return new Promise(()=>{})};
+// quiet: renew without showing anything, by going to Google and straight back. If Google wants to ask something it comes back with an error, kept in localStorage.gq until the next normal sign-in
+const SC='https://www.googleapis.com/auth/',signIn=quiet=>{const st=crypto.getRandomValues(new Uint32Array(2)).join('');localStorage.gs=st;
+ location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:C.set.gid,redirect_uri:location.origin+location.pathname,response_type:'token',state:st,include_granted_scopes:'true',...(quiet===true?{prompt:'none'}:{}),...(localStorage.gu?{authuser:localStorage.gu}:{}),
+  scope:[...(solo?[]:['gmail.modify','calendar.readonly']),...(C.set.gcw?['calendar.events']:[]),...(C.set.gds||solo?['drive.appdata']:[])].map(x=>SC+x).join(' ')});return new Promise(()=>{})};
 {const h=new URLSearchParams(location.hash.slice(1));if(h.get('access_token')||h.get('error')){
- if(h.get('access_token')&&h.get('state')===localStorage.gs){tok={t:h.get('access_token'),e:Date.now()+h.get('expires_in')*1e3-6e4,s:h.get('scope')||''};localStorage.g=JSON.stringify(tok)}
+ if(h.get('access_token')&&h.get('state')===localStorage.gs){tok={t:h.get('access_token'),e:Date.now()+h.get('expires_in')*1e3-6e4,s:h.get('scope')||''};localStorage.g=JSON.stringify(tok);delete localStorage.gq;if(h.get('authuser'))localStorage.gu=h.get('authuser')}
+ else if(h.get('error')&&h.get('state')===localStorage.gs)localStorage.gq=h.get('error');
  history.replaceState(null,'',location.pathname)}
  // usage results handed back by the userscript
  const us=h.get('usage');if(us){try{const v=JSON.parse(us);if(v&&v.t&&v.sites)localStorage.usage=JSON.stringify(v)}catch{}history.replaceState(null,'',location.pathname)}}
+// keep the address that opens goals only, and drop the manifest, so that Add to Home Screen saves exactly this
+if(solo){document.querySelectorAll('link[rel=manifest]').forEach(x=>x.remove());document.querySelector('meta[name=apple-mobile-web-app-title]').content=document.title='Goals';if(!/^#ics=/.test(location.hash))history.replaceState(null,'',location.pathname+'?goals'+(C.set.gid?'&gid='+encodeURIComponent(C.set.gid):''))}
 
 const wx=c=>c==0?'Clear':c<3?'Partly cloudy':c==3?'Cloudy':c<50?'Fog':c<60?'Drizzle':c<70?'Rain':c<80?'Snow':c<83?'Showers':c<95?'Snow showers':'Thunderstorm';
 // times follow the clock's 24-hour switch; parts() keeps AM/PM out of the big numerals
@@ -229,7 +242,7 @@ $('#app').addEventListener('click',e=>{
  if(e.target.closest('#zoom')){const x=e.target;if(x.closest('.T-msg')&&!x.closest('.si'))return;if(x.closest('.T-cu,.T-wd')&&!x.closest('.ur'))return Detail.tap(x);if(x.closest('.ly'))return Lyr.tap(x);if(x.closest('.ctl,.spset,.spo,.bar'))return spTap(x);return x.closest('.uv')?runUsage(true):x.closest('.ur')?runUsage():x.closest('.si')?signIn():zoom()}
  const ed=document.body.classList.contains('edit'),tl=e.target.closest('.tile'),bt=e.target.closest('#dock button');
  if(bt)return ed?editBtn(+bt.dataset.k):(bt.classList.add('hit'),setTimeout(()=>bt.classList.remove('hit'),500),fire(C.dock[+bt.dataset.k]));
- if(!tl)return;
+ if(!tl||solo)return; // goals only: the page is already the full view
  const a=C.pages[tl.dataset.p],i=+tl.dataset.i;
  if(lm){lm=0;return}
  if(ed){const x=e.target;
@@ -260,15 +273,17 @@ $('#addP').onclick=()=>{C.pages.push([]);save();render();$('#pages').scrollTo({l
 $('#addB').onclick=()=>editBtn(C.dock.length);
 $('#done').onclick=()=>edit(false);
 const show=d=>d.showModal?d.showModal():d.setAttribute('open',''),hide=d=>d.close?d.close():d.removeAttribute('open');
-$('#cfg').onclick=()=>{$('#ta').value=JSON.stringify({...C,goals:window.Goals?Goals.export():undefined},null,1);show($('#dlg'))};
+$('#cfg').onclick=()=>{$('#ta').value=JSON.stringify({...(solo?whole():C),goals:window.Goals?Goals.export():undefined},null,1);goals0=window.Goals?JSON.stringify(Goals.export()):'';show($('#dlg'))};let goals0='';
+// a backup made on a goals-only phone also opens as a normal dashboard, and one from the iPad only brings its goals and colours here
+const whole=()=>{let f;try{f=JSON.parse(localStorage.full)}catch{}f=f||DEF;return{...C,pages:f.pages,dock:f.dock,set:{...C.set,solo:0,amb:(f.set||{}).amb}}};
 $('#ccan').onclick=()=>hide($('#dlg'));
 $('#csave').onclick=()=>{
- try{const n=JSON.parse($('#ta').value);if(!n.set||!Array.isArray(n.pages)||!Array.isArray(n.dock))throw 0;const gl=n.goals;delete n.goals;if(gl&&window.Goals)Goals.import(gl);C=n;applyTheme();save();render();hide($('#dlg'))}catch{alert('Invalid config')}};
+ try{const n=JSON.parse($('#ta').value);if(!n.set||!Array.isArray(n.pages)||!Array.isArray(n.dock))throw 0;const gl=n.goals;delete n.goals;if(gl&&window.Goals&&JSON.stringify(gl)!=goals0)Goals.import(gl);if(solo||n.set.solo){if(solo&&n.theme)C.theme=n.theme;if(!C.set.gid&&n.set.gid)C.set.gid=n.set.gid}else C=n;applyTheme();save();render();hide($('#dlg'))}catch{alert('Invalid config')}};
 
 // long-press to enter edit mode; drag a tile onto another on the same page to reorder (shortcut: no cross-page drag, use ⚙ JSON)
 let lp,drag,o0,lm;
 $('#pages').addEventListener('input',e=>{const k=e.target.dataset.f;if(k){C.set[k]=e.target.type=='checkbox'?e.target.checked:e.target.value;save()}});
-$('#pages').addEventListener('pointerdown',e=>{lm=0;const t=e.target.closest('.tile');if(e.target.closest('.rm,.sz,.bk,.bar,.ctl,.fc'))return;
+$('#pages').addEventListener('pointerdown',e=>{if(solo)return;lm=0;const t=e.target.closest('.tile');if(e.target.closest('.rm,.sz,.bk,.bar,.ctl,.fc'))return;
  if(!document.body.classList.contains('edit')){o0=[e.clientX,e.clientY];lp=setTimeout(()=>{edit(true);lm=1},600);return}
  if(drag||!t)return;drag={t,x:e.clientX,y:e.clientY};t.setPointerCapture(e.pointerId);t.classList.add('drag')});
 $('#pages').addEventListener('pointermove',e=>{
@@ -295,7 +310,7 @@ const uload=()=>document.querySelectorAll('.b[data-t=usage],.b[data-t=pace],.b[d
 let live,lt=0;function liveOn(){const t=C.set.ntfy;if(live&&(document.hidden||live.t!=t||live.es.readyState==2)){live.es.close();live=0}
  if(live||!t||document.hidden||!window.EventSource||Date.now()-lt<6e4||!document.querySelector('.b[data-t=usage],.b[data-t=pace]'))return;
  lt=Date.now();live={t,es:new EventSource('https://ntfy.sh/'+encodeURIComponent(t+'-usage')+'/sse')};live.es.onmessage=uload} // at most one try a minute, or retries use up ntfy's limit
-setInterval(liveOn,5e3);
+if(!solo)setInterval(liveOn,5e3);
 // The arrow fetches the newest result. It can't ask the PC for one: ntfy refuses messages sent from web pages (403 "blocked"). The PC checks every 2 minutes by itself.
 function runUsage(visible){
  if(!visible){run={at:Date.now()};uload();[1e3,1.02e4].forEach(t=>setTimeout(uload,t));return}
@@ -358,7 +373,7 @@ let spOn=0;function spMain(){const s=$('#pages section');if(!s)return;if(sp&&now
  const want=sp&&now&&Date.now()-spOn<3e5&&!document.body.classList.contains('edit')&&!s.querySelector('.tile:not(.dyn) .b[data-t=music]'),d=s.querySelector('.dyn');if(!!want==!!d)return;
  if(d){d.remove();if($('#zoom .T-music .mus,#zoom .T-music .mid')&&!document.body.classList.contains('edit'))zoom()}else{const e=document.createElement('div'),c=s.querySelector('.T-clock');e.className='tile m T-music dyn';e.innerHTML='<div class=in><div class=f><div class=b data-t=music></div></div></div>';c?c.after(e):s.prepend(e);load(e.querySelector('.b')).then(spBar)}
  s.classList.toggle('play',!!want);fitAll()}
-setInterval(()=>{if(document.hidden||!sp)return;spBar();spMain();if(now&&now.on&&now.len&&spPos()>=now.len&&spT-Date.now()>1500&&spT-Date.now()<16e3)spT=Date.now()+1500;if(Date.now()>=spT)spPoll()},1e3);
+if(!solo)setInterval(()=>{if(document.hidden||!sp)return;spBar();spMain();if(now&&now.on&&now.len&&spPos()>=now.len&&spT-Date.now()>1500&&spT-Date.now()<16e3)spT=Date.now()+1500;if(Date.now()>=spT)spPoll()},1e3);
 // back from Spotify's sign-in page
 {const q=new URLSearchParams(location.search);let s={};try{s=JSON.parse(localStorage.ss)||{}}catch{}
  if(q.get('state')&&(q.get('code')||q.get('error'))){history.replaceState(null,'',location.pathname);
@@ -370,9 +385,9 @@ function tick(){document.querySelectorAll('[data-at]').forEach(e=>e.textContent=
  const h=+new Date().toLocaleString('en-US',{hour:'2-digit',hourCycle:'h23',timeZone:C.set.tz}),{nightFrom:a,nightTo:b}=C.set;
  document.body.classList.toggle('night',a>b?h>=a||h<b:h>=a&&h<b)}
 const wl=async()=>{try{await navigator.wakeLock?.request('screen')}catch{}};
-document.addEventListener('visibilitychange',()=>{liveOn();if(!document.hidden){wl();refresh()}});
-setInterval(tock,1e3);
+document.addEventListener('visibilitychange',()=>{liveOn();if(!document.hidden){if(solo)tick();else wl();refresh()}});
+if(!solo)setInterval(tock,1e3);
 setInterval(tick,6e4);setInterval(refresh,3e5);
 // email every minute (about 15 small Gmail requests; the free allowance is thousands a minute)
 setInterval(()=>{if(!document.hidden)document.querySelectorAll('#pages .b[data-t=mail]').forEach(load)},6e4);
-render();tick();wl();
+render();tick();if(!solo)wl();

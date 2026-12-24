@@ -36,14 +36,16 @@ const row=x=>{const s=x.s,h=!s&&G.habit(x.g);return`<div class="g-r${x.done?' on
 const sum=a=>{const n=a.filter(x=>!x.done).length;return[!a.length?'Nothing due today':n?n+' to do today':'All done today',!a.length?'A quiet day. Pick a next step if you feel like it.':n?`${a.length-n} of ${a.length} done`:'Nice work. That is one more day in the right direction.']};
 const IDEAS=[['Run 5 km','steps'],['Save $1,000','num',{to:'1,000',unit:'$'}],['Read every day','hab']];
 function today(){const a=items(),on=G.all.filter(g=>g.st=='active'),got=new Set(a.filter(x=>x.s&&!x.done).map(x=>x.s.id)),t=G.day(),last=G.reviews[G.reviews.length-1];
- if(!G.all.length)return`<div class=g-0><b class=g-h>What do you want to do?</b><p>Set a goal for this month, this year or the next ten. Break it into small steps, then check them off here.</p><div>${B('new','Set your first goal','go')}</div><p>Or start from one of these</p><div class=g-ch>${IDEAS.map((x,i)=>B('new',x[0],'','data-v='+i)).join('')}</div></div>`;
+ if(!G.all.length)return`<div class=g-0><b class=g-h>What do you want to do?</b><p>Set a goal for this month, this year or the next ten. Break it into small steps, then check them off here.</p><div>${B('new','Set your first goal','go')}</div><p>Or start from one of these</p><div class=g-ch>${IDEAS.map((x,i)=>B('new',x[0],'','data-v='+i)).join('')}</div></div>`+share();
  const nx=on.map(g=>{const s=G.nextStep(g);if(s)return got.has(s.id)?'':`<div class=g-r data-key="n${esc(s.id)}">${tick(0,'next',`data-id="${esc(g.id)}" data-s="${esc(s.id)}"`,s.t)}<button class="g-t fc" data-ga=open data-id="${esc(g.id)}"><b>${esc(s.t)}</b><small>${esc(g.t)}</small></button><em>${s.due?date(s.due):''}</em></div>`;
   return g.num&&G.progress(g)<1&&!g.num.log.some(l=>l[0]==t)?`<div class=g-r data-key="n${esc(g.id)}"><button class="g-pl fc" data-ga=log1 data-id="${esc(g.id)}" aria-label="Add your number for ${esc(g.t)}">+</button><button class="g-t fc" data-ga=log1 data-id="${esc(g.id)}"><b>Add your number</b><small>${esc(g.t)}</small></button><em>${amt(G.value(g),g.num.unit)}</em></div>`:''}).filter(Boolean);
  const ask=(!last||G.gap(last[0],t)>=7)&&G.all.some(g=>G.gap(g.start,t)>5),[h,p]=sum(a),rb=window.GRemind&&GRemind.banner?GRemind.banner():'';
  return`<div class=g-2>${rb?`<div class=g-rb data-key=rb>${rb}</div>`:''}<div data-key=l><b class=g-h>${h}</b><p>${p}</p><div class=g-l>${a.map(row).join('')}</div>${on.length?'':'<p>No goals on the go right now. Start one with New goal.</p>'}</div><div data-key=r>`
   +(nx.length?sec('nx','Next steps','','<div class=g-l>'+nx.slice(0,S.nx?200:6).join('')+'</div>'+(nx.length>6&&!S.nx?B('nx','Show all '+nx.length,'g-q'):'')):'')
   +(ask?sec('rv','Weekly look back','',S.rev?area('rw','What went well?')+area('rn','What is next?')+`<div class=g-ac>${B('rsave','Save','go')+B('rev','Not now')}</div>`:`<p>Two quick questions. Writing down how it went helps people reach their goals.</p>${B('rev','Look back at my week')}`):'')
-  +(G.reviews.length?B('old',S.old?'Hide past weeks':'Past weeks','g-q')+(S.old?G.reviews.slice(-26).reverse().map(r=>`<div class=g-no><small>${date(r[0])}</small><p>${esc(r[1])}</p></div>`).join(''):''):'')+'</div></div>'}
+  +(G.reviews.length?B('old',S.old?'Hide past weeks':'Past weeks','g-q')+(S.old?G.reviews.slice(-26).reverse().map(r=>`<div class=g-no><small>${date(r[0])}</small><p>${esc(r[1])}</p></div>`).join(''):''):'')+'</div></div>'+share()}
+// syncing with the other device (gshare.js), and on a goals-only phone the few settings there are
+const share=()=>(window.GShare?`<div class="fc gx" data-key=gx data-gx=ui>${GShare.ui()}</div>`:'')+(solo?`<div class="g-set fc" data-key=set><h4>Settings</h4>${B('theme','Theme')+B('backup','Backup')}</div>`:'');
 
 // --- Goals ---
 function gline(g){const c=G.pace(g),p=G.progress(g),h=G.habit(g),s=G.steps(g),dn=g.st=='done';
@@ -104,10 +106,11 @@ function begin(g,v){Object.keys(D).forEach(k=>k.startsWith('f.')&&delete D[k]);c
 // --- screen ---
 const key_=()=>S.f?'form':S.g?'d'+S.g:S.v;
 function view(){if(S.g&&!G.get(S.g))S.g='';const g=!S.f&&S.g&&G.get(S.g),k=key_();
+ const tabs=`<div class="seg fc" role=tablist>${VIEWS.map(([v,l])=>`<button role=tab data-ga=v data-v=${v} aria-selected=${v==S.v} class="${v==S.v?'on':''}">${l}</button>`).join('')}</div>${B('new','New goal','go')}`;
  const top=S.f?`${B('cancel','Cancel','g-bk')}<span></span>${B('save',S.f.id?'Save changes':'Save goal','go')}`:g?`${B('back','‹ Back','g-bk')}<span></span>${B('edit','Edit','g-tx2','data-id="'+esc(g.id)+'"')}${g.st=='done'?'':B('fin','Finish','')}`
-  :`<div class="seg fc" role=tablist>${VIEWS.map(([v,l])=>`<button role=tab data-ga=v data-v=${v} aria-selected=${v==S.v} class="${v==S.v?'on':''}">${l}</button>`).join('')}</div>${B('new','New goal','go')}`;
- return`<div class="g-top${S.f||g?' sub':''}">${top}</div>`+(k=='map'?`<div class=g-map data-key=map data-own>${window.GoalMap?'':'<p>The map is on its way.</p>'}</div>`
-  :`<div class=g-v data-key="${esc(k)}">${warn()}${S.f?form():g?detail(g):S.v=='goals'?goals():today()}</div>`)}
+  :solo?'':tabs;
+ return(top?`<div class="g-top${S.f||g?' sub':''}">${top}</div>`:'')+(k=='map'?`<div class=g-map data-key=map data-own>${window.GoalMap?'':'<p>The map is on its way.</p>'}</div>`
+  :`<div class="g-v${solo&&document.querySelector('.g-v.kb')?' kb':''}" data-key="${esc(k)}">${warn()}${S.f?form():g?detail(g):S.v=='goals'?goals():today()}</div>`)+(solo&&!S.f?`<div class=g-tab data-key=tab>${tabs}</div>`:'')} // on a phone the tabs sit at the bottom, under the thumb
 const mini=()=>{const a=items(),[h,p]=sum(a),n=G.all.filter(g=>g.st=='active').length;return`<div class=g-m><b class=g-h>${G.all.length?h:'No goals yet'}</b><p>${G.all.length?a.length?p:n_(n,'goal')+' on the go':'Tap to set your first one'}</p>${a.map(row).join('')}</div>`};
 
 // make a look like b, reusing what is already there
@@ -126,12 +129,12 @@ function paint(){let want=null;views().forEach(v=>{const z=Z.contains(v),h=v.que
   const sm=!z&&v.closest('.s,.m,.l'),t=sm?mini():view(),k=sm?'mini':key_();
   if(h._g!=t){const old=h._k,d=document.createElement('div');h._g=t;h._k=k;d.innerHTML=t;morph(h,d);
    h.querySelectorAll('.g-v').forEach(e=>{if(!e._s){e._s=1;e.scrollTop=sc[k]||0;e.addEventListener('scroll',()=>sc[k]=e.scrollTop,{passive:true})}});
-   if(old&&old!=k&&h.lastElementChild.animate&&k!='map'&&!calm()&&!document.body.classList.contains('idle'))h.lastElementChild.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.22,1,.36,1)'})}
+   if(old&&old!=k&&h.lastElementChild.animate&&k!='map'&&!calm()&&!document.body.classList.contains('idle'))(solo?h.querySelector('.g-v'):h.lastElementChild).animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.22,1,.36,1)'})}
   h.querySelectorAll('input[data-d],textarea[data-d],select[data-d]').forEach(e=>{const x=D[e.dataset.d];if(e.value!=(x==null?'':x))e.value=x==null?'':x});
   const c=v.querySelector('h3 em'),a=items(),w=a.length?`${a.filter(x=>x.done).length} of ${a.length} done today`:'';if(c&&c.textContent!=w)c.textContent=w;
   const m=h.querySelector('.g-map');if(m&&(z||!want||+v.closest('.tile').dataset.p==idx()))want=m});
  if(want!=map){const G_=window.GoalMap;if(map&&G_)G_.unmount();map=want;if(map&&G_){if(!map._s){map._s=1;['click','pointerdown'].forEach(k=>map.addEventListener(k,e=>e.stopPropagation()))}G_.mount(map,{open:id=>api.open(id)})}}}
-L.goals=()=>{setTimeout(draw);return head('Goals')+'<div class=g-b></div>'};
+L.goals=()=>{setTimeout(solo?ext:draw);return head('Goals')+'<div class=g-b></div>'};
 
 // --- note at the bottom, with Undo ---
 const T=document.createElement('div');T.id='g-o';T.hidden=true;T.setAttribute('role','status');document.body.append(T);let tt;
@@ -145,9 +148,9 @@ const whole=g=>g&&measured(g)&&g.st=='active'&&G.progress(g)>=1&&(g.subs.length|
 const undoSet=(id,o)=>()=>G.set(id,o),cheer=id=>{if(whole(G.get(id)))say('Everything on this goal is done','Finish it',()=>{A.open({id});S.fin=1})};
 const leave=()=>{S.fin=0;S.sub=S.und='';S.ent=0;S.mo=''};
 const logIt=(o,f)=>{const g=G.get(o.id),v=read(D['v'+o.id]),t=G.day(),d=G.isDay(D['vd'+o.id]||'')&&D['vd'+o.id]<=t?D['vd'+o.id]:t;if(!g||v==null){say('Type a number first');return'v'+o.id}
- const old=clone(g.num);f(g,v,d);D['v'+o.id]='';D['vd'+o.id]=t;say(amt_(G.value(g),g.num.unit)+' so far','Undo',undoSet(o.id,{num:old}));cheer(o.id)},amt_=(v,u)=>{const e=document.createElement('i');e.innerHTML=amt(v,u);return e.textContent};
+ const old=clone(g.num);f(g,v,d);D['v'+o.id]='';D['vd'+o.id]=t;say(amt_(G.value(G.get(o.id)),g.num.unit)+' so far','Undo',undoSet(o.id,{num:old}));cheer(o.id)},amt_=(v,u)=>{const e=document.createElement('i');e.innerHTML=amt(v,u);return e.textContent};
 const A={
- v:o=>{S.v=o.v;S.max=60},new:o=>{const v=o.v;if(!S.f||S.f.id||v!=null)begin(null,v);return'f.t'},cancel:()=>{const f=S.f,d={...D};S.f=null;if(!f.id&&(d['f.t']||'').trim())say('Goal not saved','Keep editing',()=>{S.f=f;Object.assign(D,d)})},
+ v:o=>{if(solo){if(!S.g&&S.v==o.v){top=1;return}leave();S.g=''}S.v=o.v;S.max=60},theme:()=>$('#thm').onclick(),backup:()=>$('#cfg').onclick(),new:o=>{const v=o.v;if(!S.f||S.f.id||v!=null)begin(null,v);return'f.t'},cancel:()=>{const f=S.f,d={...D};S.f=null;if(!f.id&&(d['f.t']||'').trim())say('Goal not saved','Keep editing',()=>{S.f=f;Object.assign(D,d)})},
  open:o=>{leave();S.g=o.id;D['vd'+o.id]=G.day();sc['d'+o.id]=0},back:()=>{leave();S.g=''},edit:o=>begin(G.get(o.id)),log1:o=>{A.open(o);return'v'+o.id},
  keep:(o,b)=>{G.keep(o.id,o.v||undefined);const g=G.get(o.id);if(!g.subs.length&&!g.num&&g.due&&G.progress(g)>=1)say('You kept it up to the end','Finish it',()=>{A.open(o);S.fin=1})},
  tick:o=>{const g=G.get(o.id),r=g&&G.sub(g,o.s);if(!r)return;const old=clone(g.subs);G.tick(o.id,o.s);if(r.s.subs.length)say(r.s.done?'Checked off everything under it':'Unticked everything under it','Undo',undoSet(o.id,{subs:old}));cheer(o.id)},
@@ -181,7 +184,12 @@ let on=0,wait=0,top=0;
 function run(a,e){const v=e.closest('.b');let k;on++;top=0;try{k=A[a]({...e.dataset},e)}finally{on--}if(Date.now()>=wait)draw();
  if(top&&v){const s=v.querySelector('.g-v');if(s)s.scrollTop=0}
  const f=k&&v&&v.querySelector(`[data-d="${k.replace(/["\\]/g,'')}"]`);if(f&&f!=document.activeElement)f.focus();else if(!f&&/^(cancel|save|v|back|open)$/.test(a)&&document.activeElement&&document.activeElement.blur)document.activeElement.blur()}
-G.on(()=>{if(!on&&Date.now()>=wait)draw()});
+G.on(()=>{if(!on&&Date.now()>=wait)solo?ext():draw()});
+
+// goals only on a phone: a change from the other device waits until the finger is off the screen and scrolling has stopped, then what was in view stays where it was
+let tch=0,scr=0,xt;const ext=()=>{clearTimeout(xt);if(tch||Date.now()-scr<250)return xt=setTimeout(ext,250);
+ const s=document.querySelector('.g-v');if(!s)return draw();const q=s.getBoundingClientRect(),f=document.activeElement,a=s.contains(f)&&/INPUT|TEXTAREA|SELECT/.test(f.nodeName)?f:s.scrollTop>0&&[...s.querySelectorAll('[data-key]')].find(e=>{const r=e.getBoundingClientRect();return r.top>=q.top-4&&r.top<q.bottom}),y=a&&a.getBoundingClientRect().top;
+ draw();if(a&&s.isConnected&&a.isConnected)s.scrollTop+=a.getBoundingClientRect().top-y};
 
 // --- taps and typing ---
 const ed_=()=>document.body.classList.contains('edit'),mine=e=>e.target.closest&&e.target.closest('.T-goals .g-b'),app=$('#app');
@@ -190,6 +198,19 @@ app.addEventListener('click',e=>{const h=!ed_()&&mine(e);if(!h||e.target.closest
 app.addEventListener('input',e=>{const t=e.target,k=t.dataset&&t.dataset.d;if(!k||!mine(e))return;D[k]=t.value;if(S.f){if(S.f.er&&(k=='f.t'||k=='f.to')){S.f.er='';draw()}if(k=='f.s'+(S.f.n-1)&&t.value&&S.f.n<30){S.f.n++;draw()}}});
 app.addEventListener('change',e=>{const t=e.target,k=t.dataset&&t.dataset.d;if(!k||busy||!mine(e))return;D[k]=t.value;if(t.dataset.ch)run(t.dataset.ch,t)});
 app.addEventListener('keydown',e=>{const t=e.target;if(!t.dataset||!t.dataset.d||!mine(e))return;if(e.key=='Escape'){e.stopPropagation();t.blur()}else if(e.key=='Enter'&&t.dataset.en&&!e.isComposing){e.preventDefault();run(t.dataset.en,t)}});
+if(solo){const R=document.documentElement,vv=window.visualViewport,typing=()=>{const a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.nodeName)&&a.type!='checkbox'?a:0};
+ // the iPhone keyboard lies over the page and iOS slides the page up under it: make the page as tall as what is left instead, and keep it at the top
+ const kb=()=>{const a=typing(),k=vv&&vv.scale<1.1&&a?R.clientHeight-vv.height:0,on=k>120,was=document.body.classList.contains('kbd');document.body.classList.toggle('kbd',on);R.style.setProperty('--kb',on?k+'px':'0px');app.style.height=on&&app.contains(a)?vv.height+'px':'';
+  if(!a||app.contains(a)){if(scrollY||vv&&vv.offsetTop>1)scrollTo(0,0)}
+  const s=on&&a.closest('.g-v');if(s){const r=a.getBoundingClientRect(),q=s.getBoundingClientRect(),d=r.bottom+12-q.bottom,u=r.top-34-q.top;if(d>0)s.scrollTop+=Math.min(d,Math.max(0,u));else if(u<0&&!was)s.scrollTop+=u}};
+ if(vv)['resize','scroll'].forEach(n=>vv.addEventListener(n,kb));document.addEventListener('focusout',()=>setTimeout(()=>{if(!typing()){kb();scrollTo(0,0)}},150));addEventListener('orientationchange',()=>setTimeout(kb,300));
+ // a swipe in from the left edge goes back
+ let e0=null;const pt=e=>e.changedTouches[0];
+ document.addEventListener('touchstart',e=>{tch=e.touches.length;const p=pt(e);e0=tch==1&&p.clientX<28&&S.g&&!S.f&&app.contains(e.target)?p:null},{passive:true});
+ ['touchend','touchcancel'].forEach(n=>document.addEventListener(n,e=>{tch=e.touches.length;const p=pt(e),o=e0;e0=null;if(o&&n=='touchend'&&p.clientX-o.clientX>70&&Math.abs(p.clientY-o.clientY)<60){A.back();draw()}},{passive:true}));
+ document.addEventListener('scroll',()=>scr=Date.now(),{capture:true,passive:true});
+ // the backup sheet: friendlier words, and a button to copy it all
+ const h=$('#dlg h2'),b=document.createElement('button');h.textContent='Backup';h.nextElementSibling.textContent='Copy this and keep it somewhere safe. To restore, paste a backup here and save.';b.textContent='Copy';b.onclick=()=>{const t=$('#ta'),ok=()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',2e3)},old=()=>{t.focus();t.setSelectionRange(0,t.value.length);if(document.execCommand('copy'))ok();t.blur()};navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t.value).then(ok,old):old()};$('#dlg menu').prepend(b)}
 // the iPad keyboard covers the lower half: bring the field being typed in to the top part, with room to scroll below it
 app.addEventListener('focusin',e=>{const t=e.target,s=mine(e)&&t.closest('.g-v');if(!s||!/INPUT|TEXTAREA/.test(t.nodeName)||/date|time|checkbox/.test(t.type)||!matchMedia('(pointer:coarse)').matches)return;
  setTimeout(()=>{if(document.activeElement!=t)return;s.classList.add('kb');const r=t.getBoundingClientRect(),q=s.getBoundingClientRect(),y=r.top-q.top,h=Math.min(q.height,innerHeight*.5-q.top);if(r.bottom-q.top>h-20||y<30)s.scrollTop+=y-Math.max(34,h*.25)},60)});
@@ -198,5 +219,5 @@ new MutationObserver(()=>{if(Z.hidden)draw()}).observe(Z,{attributes:true,attrib
 
 const here=()=>Z.querySelector('.T-goals')||(Z.hidden&&$('#pages').children[idx()]&&$('#pages').children[idx()].querySelector('.T-goals.w'));
 const show_=()=>{if(here())draw();else zoomTo('goals')};
-const api={open:id=>{if(!G.get(id))return;S.f=null;A.open({id});show_()},home:v=>{leave();S.f=null;S.g='';if(VIEWS.some(x=>x[0]==v))S.v=v;show_()},draw};
+const api={open:id=>{if(!G.get(id))return;S.f=null;A.open({id});show_()},home:v=>{leave();S.f=null;S.g='';if(VIEWS.some(x=>x[0]==v))S.v=v;show_()},draw:solo?ext:draw};
 views().forEach(load);return api})();
