@@ -36,11 +36,12 @@ const J=async(u,o)=>{const r=await fetch(u,o);if(!r.ok)throw Error(r.status);ret
 // Google: token lasts ~1h, so shortcut: re-tap a tile to sign in hourly (no refresh tokens without a server)
 let tok;try{tok=JSON.parse(localStorage.g)}catch{}
 const G=u=>{if(!C.set.gid)throw Error('gid');if(!tok||tok.e<Date.now())throw Error('signin');return J(u,{headers:{Authorization:'Bearer '+tok.t}})};
+// goal reminders write to the calendar, and ask for that only once they are used (gsync.js)
 const signIn=()=>{const st=crypto.getRandomValues(new Uint32Array(2)).join('');localStorage.gs=st;
  location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:C.set.gid,redirect_uri:location.origin+location.pathname,response_type:'token',state:st,include_granted_scopes:'true',
-  scope:'https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/calendar.readonly'});return new Promise(()=>{})};
+  scope:'https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/calendar.readonly'+(C.set.gcw?' https://www.googleapis.com/auth/calendar.events':'')});return new Promise(()=>{})};
 {const h=new URLSearchParams(location.hash.slice(1));if(h.get('access_token')||h.get('error')){
- if(h.get('access_token')&&h.get('state')===localStorage.gs){tok={t:h.get('access_token'),e:Date.now()+h.get('expires_in')*1e3-6e4};localStorage.g=JSON.stringify(tok)}
+ if(h.get('access_token')&&h.get('state')===localStorage.gs){tok={t:h.get('access_token'),e:Date.now()+h.get('expires_in')*1e3-6e4,s:h.get('scope')||''};localStorage.g=JSON.stringify(tok)}
  history.replaceState(null,'',location.pathname)}
  // usage results handed back by the userscript
  const us=h.get('usage');if(us){try{const v=JSON.parse(us);if(v&&v.t&&v.sites)localStorage.usage=JSON.stringify(v)}catch{}history.replaceState(null,'',location.pathname)}}
@@ -84,11 +85,11 @@ let wetSoon;let fc;const forecast=async s=>{const k=s.geo.lat+','+s.geo.lon;if(!
 const temps=w=>`<div class=big>${Math.round(w.current.temperature_2m)}°</div><p>${Math.round(w.daily.temperature_2m_max[0])}° high, ${Math.round(w.daily.temperature_2m_min[0])}° low</p>`;
 const hours=w=>{const h=w.hourly,hr=t=>{const n=+t.slice(11,13);return C.set.h24?t.slice(11,16):(n%12||12)+(n<12?' AM':' PM')};
  return h?`<div class=hrs>${[2,4,6,8,10].filter(i=>h.time[i]).map(i=>`<div><small>${hr(h.time[i])}</small>${Math.round(h.temperature_2m[i])}°</div>`).join('')}</div>`:''};
-// every calendar ticked in Google Calendar, merged; shared by all calendar tiles for a minute
-let evc;const events=()=>{if(!evc||Date.now()-evc.t>6e4){evc={t:Date.now(),p:(async()=>{const B='https://www.googleapis.com/calendar/v3/',q='/events?'+new URLSearchParams({singleEvents:'true',orderBy:'startTime',maxResults:'40',timeMin:new Date().toISOString(),timeMax:new Date(Date.now()+2592e6).toISOString()});
+// every calendar ticked in Google Calendar, merged, without the goal reminders gsync.js put there; shared by all calendar tiles for a minute
+let evc;const events=()=>{if(!evc||Date.now()-evc.t>6e4){evc={t:Date.now(),p:(async()=>{const B='https://www.googleapis.com/calendar/v3/',q='/events?'+new URLSearchParams({singleEvents:'true',orderBy:'startTime',maxResults:'250',timeMin:new Date().toISOString(),timeMax:new Date(Date.now()+2592e6).toISOString()});
   const get=id=>G(B+'calendars/'+encodeURIComponent(id)+q),[main,list]=await Promise.all([get('primary'),G(B+'users/me/calendarList').catch(()=>({}))]);
   const more=await Promise.all((list.items||[]).filter(c=>c.selected&&!c.primary).map(c=>get(c.id).catch(()=>({})))),seen=new Set();
-  return[main,...more].flatMap(d=>d.items||[]).filter(e=>e.start&&e.status!='cancelled').map(e=>({all:!e.start.dateTime,t:new Date(e.start.dateTime||e.start.date+'T00:00'),n:e.summary||'(no title)'})).filter(e=>{const k=+e.t+e.n;return!seen.has(k)&&seen.add(k)}).sort((a,b)=>a.t-b.t||b.all-a.all).slice(0,40)})()};evc.p.catch(()=>evc=0)}return evc.p};
+  return[main,...more].flatMap(d=>d.items||[]).filter(e=>e.start&&e.status!='cancelled'&&!((e.extendedProperties||{}).private||{}).dash).map(e=>({all:!e.start.dateTime,t:new Date(e.start.dateTime||e.start.date+'T00:00'),n:e.summary||'(no title)'})).filter(e=>{const k=+e.t+e.n;return!seen.has(k)&&seen.add(k)}).sort((a,b)=>a.t-b.t||b.all-a.all).slice(0,40)})()};evc.p.catch(()=>evc=0)}return evc.p};
 let mid='';const mails=new Map(),hdr=(m,n)=>((m.payload.headers||[]).find(x=>x.name.toLowerCase()==n.toLowerCase())||{}).value||'';
 const ago=t=>{const d=new Date(t);return d.toDateString()==new Date().toDateString()?tm(d):d.toLocaleDateString('en-US',Date.now()-t<5184e5?{weekday:'short'}:{month:'short',day:'numeric'})};
 const link=(u,t)=>/^(https?|mailto):/i.test(u)?`<a href="${esc(u)}" target=_blank rel="noopener noreferrer">${t}</a>`:t;

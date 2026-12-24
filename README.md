@@ -19,6 +19,7 @@ On the iPad: Safari → open the site → Share → Add to Home Screen. Also set
 2. APIs & Services → OAuth consent screen → External → add yourself as a **Test user**.
 3. Credentials → Create → **OAuth client ID** → Web application → Authorized JavaScript origin: `https://alexunderscorem.github.io` and Authorized redirect URI: `https://alexunderscorem.github.io/standby-dash/` (exact, with trailing slash).
 4. On the iPad: edit mode (long-press) → Config → set `set.gid` to the client ID. Tap a Calendar/Mail tile → sign in.
+Goal reminders: the first time you add one to Google Calendar, Google asks for one more permission, to edit events. The dashboard only changes events it made.
 Limit: tokens last about 1h, so a Google tile shows "Tap to sign in" again after that. No server means no refresh tokens.
 
 ## Weather dome

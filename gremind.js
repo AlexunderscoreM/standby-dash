@@ -48,11 +48,11 @@ const settle=a=>a.forEach(e=>e.all.forEach(x=>{write(s=>{delete s.sn[x.r.id];del
 let gone=null,help='',draft={},dt=0;
 function ui(g){const r=g.rem,h=`<h4>Reminders</h4>`+r.map(r=>{const f=first(g,r),t=at(r.time);return`<div class="grr${r.on?'':' off'}" data-r="${esc(r.id)}"><div class=grt><input type=time value="${draft[r.id]||r.time}" aria-label="Reminder time">${B('on',r.on?'On':'Off',r.on?'gon':'','aria-pressed='+r.on+` aria-label="Reminder at ${t}"`)}${B('del','Delete','',`aria-label="Delete the ${t} reminder"`)}</div>`
   +`<div class=grd>${DN.map((d,i)=>B('day',d[0],r.days.includes(i)?'gon':'',`data-d=${i} aria-label=${d} aria-pressed=${r.days.includes(i)}`)).join('')}</div>`
-  +(!r.on?'':f?`<div class=grc><a class=gra target=_blank rel="noopener noreferrer" href="${esc(google(g,r))}">Add to Google Calendar</a>${B('ics','Add to Apple Calendar')}</div>`:'<p>No days left before the due date, so there is nothing to add to a calendar.</p>')
+  +(!r.on?'':f?`<div class=grc>${C.set.gid&&window.GSync?GSync.ui(g,r):`<a class=gra target=_blank rel="noopener noreferrer" href="${esc(google(g,r))}">Add to Google Calendar</a>`}${B('ics','Add to Apple Calendar')}</div>`:'<p>No days left before the due date, so there is nothing to add to a calendar.</p>')
   +(help==r.id?`<div class=grh><p>Safari should open. If it didn't:</p>${B('share','Share the file')}${B('copy','Copy a link to open in Safari')}</div>`:'')+'</div>'}).join('')
   +(gone&&gone.g==g.id?`<div class=gru><span>Deleted the ${at(gone.r.time)} reminder</span>${B('undo','Undo')}</div>`:'')
   +`<div class=grf>${B('add',r.length?'Add another':'Add a reminder',r.length?'':'go')}${r.length?`<label class=ck><input type=checkbox data-gs ${snd()?'checked':''}> Chime</label>`:''}</div>`
-  +(r.length?`<p>The dashboard can only remind you while it is open on the screen. A calendar reminder alerts you with everything closed. In Google, set the notification to 0 minutes before you save. Changing or deleting a reminder here doesn't change the one in your calendar.</p>`:'');return`<div class="fc gr grui" data-gr=ui data-g="${esc(g.id)}">${h}</div>`}
+  +(r.length?`<p>The dashboard can only remind you while it is open on the screen. A calendar reminder alerts you with everything closed. ${C.set.gid&&window.GSync?'Google alerts come from the Google Calendar app, or from Apple Calendar if your Google account is added there. Changes here update Google, but not one you added to Apple Calendar.':"In Google, set the notification to 0 minutes before you save. Changing or deleting a reminder here doesn't change the one in your calendar."}</p>`:'');return`<div class="fc gr grui" data-gr=ui data-g="${esc(g.id)}">${h}</div>`}
 
 // --- calendar copies ---
 const flat=s=>s.replace(/-|:/g,''),RD=['SU','MO','TU','WE','TH','FR','SA'];
@@ -64,6 +64,9 @@ const rule=(r,until)=>'RRULE:'+(r.days.length==7?'FREQ=DAILY':'FREQ=WEEKLY;BYDAY
 const utc=(d,t)=>{const z=Date.parse(d+'T'+t+'Z'),off=n=>{const w=wall(n);return Date.parse(w.d+'T'+w.m+':00Z')-Math.floor(n/M)*M};let n=z-off(z);n=z-off(n);return flat(new Date(n).toISOString().slice(0,19))+'Z'};
 const about=g=>{const s=g.hab?'':(Goals.nextStep(g)||{}).t;return[s&&'Next: '+s,g.plan].filter(Boolean).join('\n')};
 const google=(g,r)=>'https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:g.t,dates:span(g,r).join('/'),ctz:C.set.tz||Intl.DateTimeFormat().resolvedOptions().timeZone,recur:rule(r,g.due&&utc(g.due,'23:59:59')),details:about(g),crm:'AVAILABLE'});
+// the same as an event for Google's API, alerting at the exact time. sig changes when Google's copy is out of date. null when no day is left
+const event=(g,r)=>{const a=first(g,r);if(!a)return null;const z=C.set.tz||Intl.DateTimeFormat().resolvedOptions().timeZone,iso=s=>s.replace(/(....)(..)(..)T(..)(..)(..)/,'$1-$2-$3T$4:$5:$6'),[s,e]=span(g,r),recur=rule(r,g.due&&utc(g.due,'23:59:59'));
+ return{sig:JSON.stringify([g.t,g.plan,r.time,recur,z,g.start]),body:{summary:g.t,description:g.plan,start:{dateTime:iso(s),timeZone:z},end:{dateTime:iso(e),timeZone:z},recurrence:[recur],transparency:'transparent',reminders:{useDefault:false,overrides:[{method:'popup',minutes:0}]},extendedProperties:{private:{dash:'1'}}}}};
 const ie=s=>String(s).replace(/\r\n?/g,'\n').replace(/[\x00-\x09\x0b-\x1f\x7f]/g,' ').replace(/[\\;,]/g,'\\$&').replace(/\n/g,'\\n');
 // lines of at most 75 bytes, never cutting a character in half
 const fold=l=>{let o='',k=0;for(const c of l){const p=c.codePointAt(0),b=p<128?1:p<2048?2:p<65536?3:4;if(k+b>75){o+='\r\n ';k=1}o+=c;k+=b}return o};
@@ -103,6 +106,7 @@ const DO={
  ics(b,a,g,r){if(ios&&navigator.standalone){help=r.id;location.href='x-safari-'+link(g,r)}else save_(g,r)},
  share(b,a,g,r){const f=file(g,r);if(canShare(f))navigator.share({files:[f]}).catch(()=>{});else save_(g,r)},
  copy(b,a,g,r){copy(link(g,r),b);return 1},
+ gadd(b,a,g,r){GSync.add(g,r)},grem(b,a,g,r){GSync.remove(g,r)},gok(b,a,g){GSync.allow(g.id)},
  // the ways differ by iOS version, so a second one shows up once the first has been tried
  here(b){save_(from.g,from.r);const c=b.closest('#grs');if(!c.querySelector('[data-g=other]'))setTimeout(()=>c.querySelector('.grb').insertAdjacentHTML('afterend',`<p>Nothing happened?</p><div class=grb>${B('other','Try another way')}</div>`),1500)},
  other(){location.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(ics(from.g,from.r))},close(b){history.replaceState(null,'',location.href.split('#')[0]);b.closest('#grs').remove()}};
@@ -119,4 +123,4 @@ document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.type=='time'
 Goals.on(bar);addEventListener('storage',e=>{if(e.key=='gr')draw()});
 addEventListener('pagehide',commit);document.addEventListener('visibilitychange',()=>{document.hidden?commit():tick()});addEventListener('pageshow',tick);
 setInterval(tick,1e4);setTimeout(tick);
-return{ui,banner,next,due,ics,google,tick,at}})();
+return{ui,banner,next,due,ics,google,event,tick,at}})();
