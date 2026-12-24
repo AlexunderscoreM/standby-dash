@@ -81,3 +81,5 @@ This always shows Claude briefly, because Claude refuses hidden checks from the 
 Optional auto-refresh: Shortcuts → Automation → Time of Day → Open URL `https://claude.ai/settings/usage#dashrun=YOURTOPIC` → Run Immediately.
 
 **Calendar:** a reminder on every day of the week goes to Google or Apple Calendar as one event that repeats every day. If Apple Calendar won't take it, use the ready-made daily event, or add your Google account to the device's Calendar so Google reminders show up there.
+
+**Home Screen:** set everything up in Safari first, then Share → Add to Home Screen: the setup comes along. You sign in to Google and Spotify once more there. The address in Safari then holds your setup, so don't share it. The app updates itself; Config shows the version and has an Update button.

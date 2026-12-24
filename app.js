@@ -5,13 +5,16 @@ const DEF={set:{city:'New York',ntfy:'',gid:'',nightFrom:22,nightTo:6,uadded:1,u
  pages:[[{t:'clock',s:'w'},{t:'weather',s:'s'},{t:'cal',s:'s'},{t:'usage',s:'m'}],[{t:'mail',s:'l'},{t:'cal',s:'l'}],[{t:'pace',s:'w'},{t:'today',s:'m'},{t:'stats',s:'m'}],[{t:'focus',s:'w'}],[{t:'dome',s:'w'}],[{t:'goals',s:'w'}]],
  dock:[{i:'🎵',l:'Music',k:'spotify',v:''},{i:'🎯',l:'Goals',k:'goals',v:''}]};
 const PRE={Swiss:{bg:'#000000',tile:'#161616',text:'#ffffff',sub:'#949494',accent:'#f5c400'},Dark:{bg:'#000000',tile:'#1c1c1e',text:'#ffffff',sub:'#8e8e93',accent:'#0a84ff'},Midnight:{bg:'#0b1020',tile:'#161d36',text:'#e8ecff',sub:'#8791b8',accent:'#7c9cff'},Forest:{bg:'#06100a',tile:'#10241a',text:'#e6f4ea',sub:'#7fa38c',accent:'#34c759'},Sunset:{bg:'#14080a',tile:'#2a1216',text:'#fff1e6',sub:'#c49a8a',accent:'#ff9f0a'},Light:{bg:'#f2f2f7',tile:'#ffffff',text:'#1c1c1e',sub:'#6e6e73',accent:'#007aff'}};
-let C;try{C=JSON.parse(localStorage.c)}catch{}C=C||JSON.parse(JSON.stringify(DEF));
+let C;try{C=JSON.parse(localStorage.c)}catch{}
+// only there, so a link from someone else can't plant a setup. First opening of the Home Screen app: it can't see what was set up in Safari, so the setup comes along in the address (update.js). After the # nothing is sent to a server
+{const m=/^#set=(.+)/.exec(location.hash);if(m&&navigator.standalone){if(!C)try{const n=JSON.parse(decodeURIComponent(m[1]));if(n.set&&Array.isArray(n.pages)&&Array.isArray(n.dock)){if(n.goals&&!localStorage.gl)localStorage.gl=JSON.stringify({v:1,...n.goals});delete n.goals;C=n;localStorage.c=JSON.stringify(C)}}catch{}history.replaceState(null,'',location.pathname+location.search)}}
+C=C||JSON.parse(JSON.stringify(DEF));
 // goals only, for a phone: opened with ?goals (from the code the iPad shows), or a phone that has never been here. The layout from before is kept in localStorage.full
 const Q=new URLSearchParams(location.search);
 if(!C.set.solo&&(Q.has('goals')||(C.set.solo==null&&!localStorage.c&&Math.min(screen.width,screen.height)<500&&navigator.maxTouchPoints>0))){
  if(localStorage.c)localStorage.full=localStorage.c;else Object.assign(C,JSON.parse(JSON.stringify(DEF)),{full:undefined});
  for(let i=2;i<9;i++)C.set['v'+i]=1;C.set.uadded=C.set.ushrunk=1;C.set.solo=1;C.set.amb={...C.set.amb,cyc:false};C.pages=[[{t:'goals',s:'w'}]];C.dock=[];localStorage.c=JSON.stringify(C)}
-if(Q.get('gid')&&!C.set.gid){C.set.gid=Q.get('gid').trim();localStorage.c=JSON.stringify(C)}
+['gid','sid'].forEach(k=>{if(Q.get(k)&&!C.set[k]){C.set[k]=Q.get(k).trim();localStorage.c=JSON.stringify(C)}});
 const solo=!!C.set.solo;document.body.classList.toggle('solo',solo);document.documentElement.classList.toggle('soloR',solo);
 // back to the whole dashboard, with the layout from before
 const unsolo=()=>{let f;try{f=JSON.parse(localStorage.full)}catch{}const s=C.set;C=f||JSON.parse(JSON.stringify(DEF));C.set={...C.set,gid:s.gid,gds:s.gds,gcw:s.gcw,solo:0};save();location.replace(location.pathname)};
@@ -220,7 +223,7 @@ $('#pages').onscroll=()=>{dots();domeMount()};
 
 const edit=on=>{document.body.classList.toggle('edit',on);spMain();$('#bar').hidden=!on;if(!on){$('#card').hidden=true;document.querySelectorAll('.flipped').forEach(t=>t.classList.remove('flipped'));refresh()}fitAll()};
 function fire(b){if(b.k=='spotify')return zoomTo('music');if(b.k=='goals')return zoomTo('goals');if(b.k=='hook')fetch(b.v,{method:'POST',mode:'no-cors'}).catch(()=>{});
- else location.href=b.k=='shortcut'?'shortcuts://run-shortcut?name='+encodeURIComponent(b.v):b.v}
+ else location.href=b.k=='shortcut'?'shortcuts://run-shortcut?name='+encodeURIComponent(b.v):/^\s*(javascript|data|vbscript):/i.test(b.v)?'#':b.v}
 function editBtn(i){const b=C.dock[i]||{i:'⭐',l:'',k:'url',v:''},c=$('#card');
  c.innerHTML=`<input id=ci value="${esc(b.i)}" maxlength=4 placeholder=Icon><input id=cl placeholder=Label value="${esc(b.l)}"><select id=ck>${['url','shortcut','hook','spotify','goals'].map(k=>`<option ${k==b.k?'selected':''}>${k}</option>`).join('')}</select><input id=cv placeholder="URL / Shortcut name / webhook URL" value="${esc(b.v)}"><div><button id=cs>Save</button><button id=cd>Delete</button><button id=cx>Cancel</button></div>`;
  c.hidden=false;c.style.animation='none';c.offsetWidth;c.style.animation='';
