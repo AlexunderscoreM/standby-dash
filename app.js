@@ -15,7 +15,14 @@ if(!C.set.solo&&(Q.has('goals')||(C.set.solo==null&&!localStorage.c&&Math.min(sc
  if(localStorage.c)localStorage.full=localStorage.c;else Object.assign(C,JSON.parse(JSON.stringify(DEF)),{full:undefined});
  for(let i=2;i<9;i++)C.set['v'+i]=1;C.set.uadded=C.set.ushrunk=1;C.set.solo=1;C.set.amb={...C.set.amb,cyc:false};C.pages=[[{t:'goals',s:'w'}]];C.dock=[];localStorage.c=JSON.stringify(C)}
 ['gid','sid'].forEach(k=>{if(Q.get(k)&&!C.set[k]){C.set[k]=Q.get(k).trim();localStorage.c=JSON.stringify(C)}});
-const solo=!!C.set.solo;document.body.classList.toggle('solo',solo);document.documentElement.classList.toggle('soloR',solo);
+const solo=!!C.set.solo;document.body.classList.toggle('solo',solo);
+// the part of the screen that can really be seen, and the room the status bar needs in the Home Screen app (style.css)
+const fitScreen=()=>{const R=document.documentElement,vv=window.visualViewport,a=document.activeElement,st=!!navigator.standalone,up=innerHeight>innerWidth,l=Math.max(screen.width,screen.height),s=Math.min(screen.width,screen.height);
+ R.classList.toggle('home',st);R.style.setProperty('--floor',(s>=600?32:!up?0:l>=800?47:20)+'px');if(a&&/INPUT|TEXTAREA|SELECT/.test(a.nodeName)&&!/checkbox|range/.test(a.type))return; // the keyboard is not a smaller screen
+ const H=Math.round(Math.min(innerHeight,vv&&vv.scale<1.1?vv.height:1e5));R.style.setProperty('--vh',H+'px');R.style.setProperty('--off',Math.max(0,R.clientHeight-H)+'px');R.style.setProperty('--low',(st?Math.max(0,(up?l:s)-H):0)+'px');
+ if(scrollX||scrollY||vv&&vv.offsetTop>1)scrollTo(0,0)}; // iOS can leave the page pushed up after the keyboard
+fitScreen();['resize','pageshow','scroll'].forEach(k=>addEventListener(k,fitScreen));if(window.visualViewport)['resize','scroll'].forEach(k=>visualViewport.addEventListener(k,fitScreen));
+document.addEventListener('focusout',()=>setTimeout(fitScreen,250));document.addEventListener('visibilitychange',()=>setTimeout(fitScreen,300));addEventListener('orientationchange',()=>[300,900].forEach(t=>setTimeout(fitScreen,t)));
 // back to the whole dashboard, with the layout from before
 const unsolo=()=>{let f;try{f=JSON.parse(localStorage.full)}catch{}const s=C.set;C=f||JSON.parse(JSON.stringify(DEF));C.set={...C.set,gid:s.gid,gds:s.gds,gcw:s.gcw,solo:0};save();location.replace(location.pathname)};
 if(C.set.uauto==null)C.set.uauto=true;

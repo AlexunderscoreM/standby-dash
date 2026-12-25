@@ -101,8 +101,10 @@ addEventListener('pointerdown',wake,true);let mx,my;addEventListener('pointermov
 addEventListener('click',e=>{if(Date.now()-eat<800){eat=0;e.stopPropagation();e.preventDefault()}},true);
 
 // --- burn-in: everything glides along a slow, never-repeating path that covers most of the margin ---
+const probe=document.createElement('i');probe.style.cssText='position:absolute;top:0;left:0;width:0;visibility:hidden;pointer-events:none;height:var(--st)';B.append(probe);
 function drift(){const s=$('#pages section'),m=s?parseFloat(getComputedStyle(s).paddingLeft)||16:16,a=Math.min(m,parseFloat(getComputedStyle($('#app')).paddingBottom)||16)*.7,t=Date.now()/1e3;
- const x=Math.round(a*sin(t/67)),y=Math.round(a*sin(t/105+1));$('#app').style.transform=`translate(${x}px,${y}px)`;tx.style.transform=`translate(${Math.round(x*2.2)}px,${Math.round(y*2.2)}px)`}
+ const x=Math.round(a*sin(t/67)),st=parseFloat(getComputedStyle(probe).height)||0,y0=navigator.standalone?-Math.min(a,Math.max(0,parseFloat(getComputedStyle($('#app')).paddingTop)-st)):-a, // up only as far as the clock and battery allow
+  k=sin(t/105+1),y=Math.round((a+y0)/2+(a-y0)/2*k);$('#app').style.transform=`translate(${x}px,${y}px)`;tx.style.transform=`translate(${Math.round(x*2.2)}px,${Math.round(y*2.2)}px)`}
 if(!solo)setInterval(()=>{if(document.hidden)return;drift();if($('#zoom').hidden)mz=false;const c=cfg(),n=Date.now();if(B.classList.contains('amb'))text();
  if(!c.cyc||busy()){if(idle)wake();return}
  if(!idle){if(n-last>=Math.max(.2,+c.wait||2)*($('#zoom .T-msg')?5:1)*6e4)start()}else if(n-at>=Math.max(8,+c.sec||30)*1e3)next()},1e3);

@@ -1,7 +1,5 @@
 /* Goals only, on a phone (body.solo, see solo in app.js). Loads last. One screen: the view, and the tabs under the thumb (beside it when the phone is turned). --kb = height of the keyboard (gpage.js) */
-.solo{--gut:16px;--safe-t:env(safe-area-inset-top);--safe-b:max(0px,calc(env(safe-area-inset-bottom) - var(--low,0px)));position:fixed;top:0;left:0;width:100%;height:100%;touch-action:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
-/* iOS 26 gives a Home Screen app a view that is one status bar shorter than the screen until the page itself is taller (WebKit 301108). --vh is the height really on screen, --off what is left under it, --low how much of the home bar already lies outside (all gpage.js) */
-@media(display-mode:standalone){.soloR{min-height:100vh;min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}}
+.solo{--gut:16px;--safe-t:var(--st);--safe-b:var(--sb);position:fixed;top:0;left:0;width:100%;height:100%;touch-action:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .solo{height:var(--vh,100%)}
 .solo.lit::before{content:'';position:fixed;top:0;left:0;right:0;height:var(--safe-t);background:#000;z-index:19} /* the clock and battery are white */
 .solo #app{padding:max(var(--safe-t),8px) 0 0;transition:none}.solo #dots,.solo #foot,.solo #bar,.solo #amb,.solo #amt,.solo .T-goals h3,.solo .bk,.solo .sz,.solo .rm{display:none}

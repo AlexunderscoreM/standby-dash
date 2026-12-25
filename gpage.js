@@ -203,9 +203,7 @@ app.addEventListener('keydown',e=>{const t=e.target;if(!t.dataset||!t.dataset.d|
 if(solo){const R=document.documentElement,vv=window.visualViewport,typing=()=>{const a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.nodeName)&&a.type!='checkbox'?a:0};
  // the iPhone keyboard lies over the page and iOS slides the page up under it: make the page as tall as what is left instead, and keep it at the top
  const kb=()=>{const a=typing(),k=vv&&vv.scale<1.1&&a?R.clientHeight-vv.height:0,on=k>120,was=document.body.classList.contains('kbd');document.body.classList.toggle('kbd',on);R.style.setProperty('--kb',on?k+'px':'0px');app.style.height=on&&app.contains(a)?vv.height+'px':'';
-  // the smaller of the two heights iOS reports is the part that can be seen and tapped
-  if(!a){const H=Math.round(Math.min(innerHeight,vv&&vv.scale<1.1?vv.height:1e5)),st=navigator.standalone||matchMedia('(display-mode:standalone)').matches,full=innerHeight>innerWidth?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
-   R.style.setProperty('--vh',H+'px');R.style.setProperty('--off',Math.max(0,R.clientHeight-H)+'px');R.style.setProperty('--low',st?Math.max(0,full-H)+'px':'0px')}
+  if(!a)fitScreen();
   if(!a||app.contains(a)){if(scrollY||vv&&vv.offsetTop>1)scrollTo(0,0)}
   const s=on&&a.closest('.g-v');if(s){const r=a.getBoundingClientRect(),q=s.getBoundingClientRect(),d=r.bottom+12-q.bottom,u=r.top-34-q.top;if(d>0)s.scrollTop+=Math.min(d,Math.max(0,u));else if(u<0&&!was)s.scrollTop+=u}};
  if(vv)['resize','scroll'].forEach(n=>vv.addEventListener(n,kb));document.addEventListener('focusout',()=>setTimeout(()=>{if(!typing()){kb();scrollTo(0,0)}},150));addEventListener('resize',kb);addEventListener('pageshow',kb);document.addEventListener('visibilitychange',()=>setTimeout(kb,300));addEventListener('orientationchange',()=>[300,900].forEach(t=>setTimeout(kb,t)));kb();

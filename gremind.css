@@ -1,5 +1,5 @@
 /* Reminders: the banner over any page (#gro), the waiting list on the goals page (.grq), a goal's reminder settings ([data-gr=ui]) and the Safari hand-over page (#grs) */
-#gro,#grs{position:fixed;top:0;left:0;right:0;z-index:17;background:var(--bg);color:var(--text);padding:max(env(safe-area-inset-top),var(--gut)) max(env(safe-area-inset-right),var(--gut)) var(--gut) max(env(safe-area-inset-left),var(--gut))}
+#gro,#grs{position:fixed;top:0;left:0;right:0;z-index:17;background:var(--bg);color:var(--text);padding:max(var(--st),var(--gut)) max(env(safe-area-inset-right),var(--gut)) var(--gut) max(env(safe-area-inset-left),var(--gut))}
 #gro{max-height:100%;display:flex;flex-direction:column;border-bottom:2px solid var(--accent);animation:gro .5s ease-out}#gro[hidden]{display:none}
 @keyframes gro{from{transform:translateY(-100%)}to{transform:none}}
 .gr small{display:block;font-size:.87em;color:var(--accent);font-weight:600}.gr p{margin:.2em 0;color:var(--sub);overflow-wrap:anywhere;word-break:break-word}
