@@ -5,7 +5,7 @@
    Taps: data-ga = an action in A; data-en = the action for the Enter key; data-ch = the action after a change. Class fc keeps a tap from opening full screen, editing or dragging. */
 window.GPage=(()=>{
 const G=Goals,D={},sc={},S={v:'today',g:'',f:null,st:'active',ar:'',max:60,sub:'',und:'',fin:0,mo:'',ent:0,rev:0,old:0};
-const VIEWS=[['today','Today'],['goals','Goals'],['map','Map']],WD=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const VIEWS=[...(solo?[['plan','Plan']]:[]),['today','Today'],['goals','Goals'],['map','Map']],WD=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const PACE={ok:'On track',ahead:'Ahead',behind:'A little behind',late:'Past its date',open:'No end date',paused:'Paused',dropped:'Stopped',done:'Done'};
 const LEN=[['mon','This month'],['m3','3 months'],['yr','This year'],['y1','1 year'],['y5','5 years'],['pick','Pick a date'],['','No end date']];
 const clone=o=>JSON.parse(JSON.stringify(o)),n_=(n,w)=>n+' '+w+(n==1?'':'s'),calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -104,14 +104,15 @@ function begin(g,v){Object.keys(D).forEach(k=>k.startsWith('f.')&&delete D[k]);c
  const i=IDEAS[v];if(i){D['f.t']=i[0];S.f.on[i[1]]=1;for(const k in i[2])D['f.'+k]=i[2][k]}sc.form=0}
 
 // --- screen ---
-const ICON={today:'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M8 12.2l2.8 2.8L16 9.5',goals:'M4 6h.01M4 12h.01M4 18h.01M9 6h11M9 12h11M9 18h11',map:'M12 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5M5 3.5a1.7 1.7 0 1 0 0 3.4a1.7 1.7 0 0 0 0-3.4M19 5a1.7 1.7 0 1 0 0 3.4a1.7 1.7 0 0 0 0-3.4M17 17a1.7 1.7 0 1 0 0 3.4a1.7 1.7 0 0 0 0-3.4M6.3 6.5l3.8 3.9M14.3 11l3.2-3M13.5 14l2.5 3.3',new:'M12 4v16M4 12h16'};
+const ICON={plan:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 14h4',today:'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M8 12.2l2.8 2.8L16 9.5',goals:'M4 6h.01M4 12h.01M4 18h.01M9 6h11M9 12h11M9 18h11',map:'M12 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5M5 3.5a1.7 1.7 0 1 0 0 3.4a1.7 1.7 0 0 0 0-3.4M19 5a1.7 1.7 0 1 0 0 3.4a1.7 1.7 0 0 0 0-3.4M17 17a1.7 1.7 0 1 0 0 3.4a1.7 1.7 0 0 0 0-3.4M6.3 6.5l3.8 3.9M14.3 11l3.2-3M13.5 14l2.5 3.3',new:'M12 4v16M4 12h16'};
 const key_=()=>S.f?'form':S.g?'d'+S.g:S.v;
 function view(){if(S.g&&!G.get(S.g))S.g='';const g=!S.f&&S.g&&G.get(S.g),k=key_();
  const ic=k=>solo?`<svg viewBox="0 0 24 24" aria-hidden=true><path d="${ICON[k]}"/></svg>`:'';
- const tabs=`<div class="seg fc" role=tablist>${VIEWS.map(([v,l])=>`<button role=tab data-ga=v data-v=${v} aria-selected=${v==S.v} class="${v==S.v?'on':''}">${ic(v)}${l}</button>`).join('')}</div>${B('new',ic('new')+'New goal','go')}`;
+ const tabs=`<div class="seg fc" role=tablist>${VIEWS.map(([v,l])=>`<button role=tab data-ga=v data-v=${v} aria-selected=${v==S.v} class="${v==S.v?'on':''}">${ic(v)}${l}</button>`).join('')}</div>${S.v=='plan'?B('padd',ic('new')+'Add','go'):B('new',ic('new')+(solo?'Goal':'New goal'),'go')}`;
  const top=S.f?`${B('cancel','Cancel','g-bk')}<span></span>${B('save',S.f.id?'Save changes':'Save goal','go')}`:g?`${B('back','‹ Back','g-bk')}<span></span>${B('edit','Edit','g-tx2','data-id="'+esc(g.id)+'"')}${g.st=='done'?'':B('fin','Finish','')}`
   :solo?'':tabs;
  return(top?`<div class="g-top${S.f||g?' sub':''}">${top}</div>`:'')+(k=='map'?`<div class=g-map data-key=map data-own>${window.GoalMap?'':'<p>The map is on its way.</p>'}</div>`
+  :k=='plan'?'<div class=g-plan data-key=plan data-own></div>'
   :`<div class="g-v${solo&&document.querySelector('.g-v.kb')?' kb':''}" data-key="${esc(k)}">${warn()}${S.f?form():g?detail(g):S.v=='goals'?goals():today()}</div>`)+(solo&&!S.f?`<div class=g-tab data-key=tab>${tabs}</div>`:'')} // on a phone the tabs sit at the bottom, under the thumb
 const mini=()=>{const a=items(),[h,p]=sum(a),n=G.all.filter(g=>g.st=='active').length;return`<div class=g-m><b class=g-h>${G.all.length?h:'No goals yet'}</b><p>${G.all.length?a.length?p:n_(n,'goal')+' on the go':'Tap to set your first one'}</p>${a.map(row).join('')}</div>`};
 
@@ -125,15 +126,16 @@ function sync(a,b){if(a.nodeType==3){if(a.data!=b.data)a.data=b.data;return}if(a
  const v=a.getAttribute('value');[...a.attributes].forEach(t=>{if(!b.hasAttribute(t.name))a.removeAttribute(t.name)});[...b.attributes].forEach(t=>{if(a.getAttribute(t.name)!=t.value)a.setAttribute(t.name,t.value)});
  if(a.nodeName=='INPUT'&&!a.dataset.d){if(/checkbox|radio/.test(a.type))a.checked=b.checked;else if(a!=act&&b.getAttribute('value')!=v)a.value=b.value}
  if(!a.hasAttribute('data-own')&&a.nodeName!='TEXTAREA')morph(a,b)}
-let map=null,busy=0;const Z=$('#zoom'),views=()=>[...document.querySelectorAll('.b[data-t=goals]')];
+let map=null,plan=null,busy=0;const Z=$('#zoom'),views=()=>[...document.querySelectorAll('.b[data-t=goals]')];
 function draw(){if(busy)return;busy=1;try{paint()}finally{busy=0}}
 function paint(){let want=null;views().forEach(v=>{const z=Z.contains(v),h=v.querySelector('.g-b');if(!h||(!z&&Z.querySelector('.T-goals')))return; // the page waits while the same thing is open full screen
   const sm=!z&&v.closest('.s,.m,.l'),t=sm?mini():view(),k=sm?'mini':key_();
   if(h._g!=t){const old=h._k,d=document.createElement('div');h._g=t;h._k=k;d.innerHTML=t;morph(h,d);
    h.querySelectorAll('.g-v').forEach(e=>{if(!e._s){e._s=1;e.scrollTop=sc[k]||0;e.addEventListener('scroll',()=>sc[k]=e.scrollTop,{passive:true})}});
-   if(old&&old!=k&&h.lastElementChild.animate&&k!='map'&&!calm()&&!document.body.classList.contains('idle'))(solo?h.querySelector('.g-v'):h.lastElementChild).animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.22,1,.36,1)'})}
+   if(old&&old!=k&&h.lastElementChild.animate&&k!='map'&&!calm()&&!document.body.classList.contains('idle'))(solo?h.querySelector('.g-v')||h.firstElementChild:h.lastElementChild).animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:240,easing:'cubic-bezier(.22,1,.36,1)'})}
   h.querySelectorAll('input[data-d],textarea[data-d],select[data-d]').forEach(e=>{const x=D[e.dataset.d];if(e.value!=(x==null?'':x))e.value=x==null?'':x});
   const c=v.querySelector('h3 em'),a=items(),w=a.length?`${a.filter(x=>x.done).length} of ${a.length} done today`:'';if(c&&c.textContent!=w)c.textContent=w;
+  if(solo){const p=h.querySelector('.g-plan');if(p!=plan&&window.PPage){if(plan)PPage.unmount(plan);plan=p;if(p)PPage.mount(p)}}
   const m=h.querySelector('.g-map');if(m&&(z||!want||+v.closest('.tile').dataset.p==idx()))want=m});
  if(want!=map){const G_=window.GoalMap;if(map&&G_)G_.unmount();map=want;if(map&&G_){if(!map._s){map._s=1;['click','pointerdown'].forEach(k=>map.addEventListener(k,e=>e.stopPropagation()))}G_.mount(map,{open:id=>api.open(id)})}}}
 L.goals=()=>{setTimeout(solo?ext:draw);return head('Goals')+'<div class=g-b></div>'};
@@ -151,7 +153,7 @@ const undoSet=(id,o)=>()=>G.set(id,o),cheer=id=>{if(whole(G.get(id)))say('Everyt
 const leave=()=>{S.fin=0;S.sub=S.und='';S.ent=0;S.mo=''};
 const logIt=(o,f)=>{const g=G.get(o.id),v=read(D['v'+o.id]),t=G.day(),d=G.isDay(D['vd'+o.id]||'')&&D['vd'+o.id]<=t?D['vd'+o.id]:t;if(!g||v==null){say('Type a number first');return'v'+o.id}
  const old=clone(g.num);f(g,v,d);D['v'+o.id]='';D['vd'+o.id]=t;say(amt_(G.value(G.get(o.id)),g.num.unit)+' so far','Undo',undoSet(o.id,{num:old}));cheer(o.id)},amt_=(v,u)=>{const e=document.createElement('i');e.innerHTML=amt(v,u);return e.textContent};
-const A={
+const A={padd(){PPage.add()},
  v:o=>{if(solo){if(!S.g&&S.v==o.v){top=1;return}leave();S.g=''}S.v=o.v;S.max=60},theme:()=>$('#thm').onclick(),backup:()=>$('#cfg').onclick(),new:o=>{const v=o.v;if(!S.f||S.f.id||v!=null)begin(null,v);return'f.t'},cancel:()=>{const f=S.f,d={...D};S.f=null;if(!f.id&&(d['f.t']||'').trim())say('Goal not saved','Keep editing',()=>{S.f=f;Object.assign(D,d)})},
  open:o=>{leave();S.g=o.id;D['vd'+o.id]=G.day();sc['d'+o.id]=0},back:()=>{leave();S.g=''},edit:o=>begin(G.get(o.id)),log1:o=>{A.open(o);return'v'+o.id},
  keep:(o,b)=>{G.keep(o.id,o.v||undefined);const g=G.get(o.id);if(!g.subs.length&&!g.num&&g.due&&G.progress(g)>=1)say('You kept it up to the end','Finish it',()=>{A.open(o);S.fin=1})},
@@ -195,7 +197,7 @@ let tch=0,scr=0,xt;const ext=()=>{clearTimeout(xt);if(tch||Date.now()-scr<250)re
 
 // --- taps and typing ---
 const ed_=()=>document.body.classList.contains('edit'),mine=e=>e.target.closest&&e.target.closest('.T-goals .g-b'),app=$('#app');
-app.addEventListener('click',e=>{const h=!ed_()&&mine(e);if(!h||e.target.closest('[data-gr],.g-map'))return;const b=e.target.closest('[data-ga]'),a=document.activeElement,ty=a&&h.contains(a)&&/INPUT|TEXTAREA/.test(a.nodeName);
+app.addEventListener('click',e=>{const h=!ed_()&&mine(e);if(!h||e.target.closest('[data-gr],.g-map,.g-plan'))return;const b=e.target.closest('[data-ga]'),a=document.activeElement,ty=a&&h.contains(a)&&/INPUT|TEXTAREA/.test(a.nodeName);
  if(b){e.stopPropagation();if(!b.disabled)run(b.dataset.ga,b)}else if(e.target.closest('.fc')||Z.contains(h)||ty){e.stopPropagation();if(ty&&!e.target.closest('label,input,textarea,select'))a.blur()}},true);
 app.addEventListener('input',e=>{const t=e.target,k=t.dataset&&t.dataset.d;if(!k||!mine(e))return;D[k]=t.value;if(S.f){if(S.f.er&&(k=='f.t'||k=='f.to')){S.f.er='';draw()}if(k=='f.s'+(S.f.n-1)&&t.value&&S.f.n<30){S.f.n++;draw()}}});
 app.addEventListener('change',e=>{const t=e.target,k=t.dataset&&t.dataset.d;if(!k||busy||!mine(e))return;D[k]=t.value;if(t.dataset.ch)run(t.dataset.ch,t)});

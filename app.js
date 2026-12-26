@@ -1,19 +1,19 @@
 'use strict';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const DEF={set:{city:'New York',ntfy:'',gid:'',nightFrom:22,nightTo:6,uadded:1,ushrunk:1,v2:1,v3:1,v4:1,v5:1,v6:1,v7:1,v8:1},
- pages:[[{t:'clock',s:'w'},{t:'weather',s:'s'},{t:'cal',s:'s'},{t:'usage',s:'m'}],[{t:'mail',s:'l'},{t:'cal',s:'l'}],[{t:'pace',s:'w'},{t:'today',s:'m'},{t:'stats',s:'m'}],[{t:'focus',s:'w'}],[{t:'dome',s:'w'}],[{t:'goals',s:'w'}]],
- dock:[{i:'🎵',l:'Music',k:'spotify',v:''},{i:'🎯',l:'Goals',k:'goals',v:''}]};
+const DEF={set:{city:'New York',ntfy:'',gid:'',nightFrom:22,nightTo:6,uadded:1,ushrunk:1,v2:1,v3:1,v4:1,v5:1,v6:1,v7:1,v8:1,v9:1},
+ pages:[[{t:'clock',s:'w'},{t:'weather',s:'s'},{t:'cal',s:'s'},{t:'usage',s:'m'}],[{t:'plan',s:'w'}],[{t:'mail',s:'l'},{t:'cal',s:'l'}],[{t:'pace',s:'w'},{t:'today',s:'m'},{t:'stats',s:'m'}],[{t:'focus',s:'w'}],[{t:'dome',s:'w'}],[{t:'goals',s:'w'}]],
+ dock:[{i:'🎵',l:'Music',k:'spotify',v:''},{i:'🗓️',l:'Plan',k:'plan',v:''},{i:'🎯',l:'Goals',k:'goals',v:''}]};
 const PRE={Swiss:{bg:'#000000',tile:'#161616',text:'#ffffff',sub:'#949494',accent:'#f5c400'},Dark:{bg:'#000000',tile:'#1c1c1e',text:'#ffffff',sub:'#8e8e93',accent:'#0a84ff'},Midnight:{bg:'#0b1020',tile:'#161d36',text:'#e8ecff',sub:'#8791b8',accent:'#7c9cff'},Forest:{bg:'#06100a',tile:'#10241a',text:'#e6f4ea',sub:'#7fa38c',accent:'#34c759'},Sunset:{bg:'#14080a',tile:'#2a1216',text:'#fff1e6',sub:'#c49a8a',accent:'#ff9f0a'},Light:{bg:'#f2f2f7',tile:'#ffffff',text:'#1c1c1e',sub:'#6e6e73',accent:'#007aff'}};
 let C;try{C=JSON.parse(localStorage.c)}catch{}
 // only there, so a link from someone else can't plant a setup. First opening of the Home Screen app: it can't see what was set up in Safari, so the setup comes along in the address (update.js). After the # nothing is sent to a server
-{const m=/^#set=(.+)/.exec(location.hash);if(m&&navigator.standalone){if(!C)try{const n=JSON.parse(decodeURIComponent(m[1]));if(n.set&&Array.isArray(n.pages)&&Array.isArray(n.dock)){if(n.goals&&!localStorage.gl)localStorage.gl=JSON.stringify({v:1,...n.goals});delete n.goals;C=n;localStorage.c=JSON.stringify(C)}}catch{}history.replaceState(null,'',location.pathname+location.search)}}
+{const m=/^#set=(.+)/.exec(location.hash);if(m&&navigator.standalone){if(!C)try{const n=JSON.parse(decodeURIComponent(m[1]));if(n.set&&Array.isArray(n.pages)&&Array.isArray(n.dock)){if(n.goals&&!localStorage.gl)localStorage.gl=JSON.stringify({v:1,...n.goals});delete n.goals;if(n.plan&&!localStorage.pl)localStorage.plin=JSON.stringify(n.plan);delete n.plan;C=n;localStorage.c=JSON.stringify(C)}}catch{}history.replaceState(null,'',location.pathname+location.search)}}
 C=C||JSON.parse(JSON.stringify(DEF));
 // goals only, for a phone: opened with ?goals (from the code the iPad shows), or a phone that has never been here. The layout from before is kept in localStorage.full
 const Q=new URLSearchParams(location.search);
 if(!C.set.solo&&(Q.has('goals')||(C.set.solo==null&&!localStorage.c&&Math.min(screen.width,screen.height)<500&&navigator.maxTouchPoints>0))){
  if(localStorage.c)localStorage.full=localStorage.c;else Object.assign(C,JSON.parse(JSON.stringify(DEF)),{full:undefined});
- for(let i=2;i<9;i++)C.set['v'+i]=1;C.set.uadded=C.set.ushrunk=1;C.set.solo=1;C.set.amb={...C.set.amb,cyc:false};C.pages=[[{t:'goals',s:'w'}]];C.dock=[];localStorage.c=JSON.stringify(C)}
+ for(let i=2;i<10;i++)C.set['v'+i]=1;C.set.uadded=C.set.ushrunk=1;C.set.solo=1;C.set.amb={...C.set.amb,cyc:false};C.pages=[[{t:'goals',s:'w'}]];C.dock=[];localStorage.c=JSON.stringify(C)}
 ['gid','sid'].forEach(k=>{if(Q.get(k)&&!C.set[k]){C.set[k]=Q.get(k).trim();localStorage.c=JSON.stringify(C)}});
 const solo=!!C.set.solo;document.body.classList.toggle('solo',solo);
 // the part of the screen that can really be seen, and the room the status bar needs in the Home Screen app (style.css)
@@ -24,7 +24,7 @@ const fitScreen=()=>{const R=document.documentElement,vv=window.visualViewport,a
 fitScreen();['resize','pageshow','scroll'].forEach(k=>addEventListener(k,fitScreen));if(window.visualViewport)['resize','scroll'].forEach(k=>visualViewport.addEventListener(k,fitScreen));
 document.addEventListener('focusout',()=>setTimeout(fitScreen,250));document.addEventListener('visibilitychange',()=>setTimeout(fitScreen,300));addEventListener('orientationchange',()=>[300,900].forEach(t=>setTimeout(fitScreen,t)));
 // back to the whole dashboard, with the layout from before
-const unsolo=()=>{let f;try{f=JSON.parse(localStorage.full)}catch{}const s=C.set;C=f||JSON.parse(JSON.stringify(DEF));C.set={...C.set,gid:s.gid,gds:s.gds,gcw:s.gcw,solo:0};save();location.replace(location.pathname)};
+const unsolo=()=>{let f;try{f=JSON.parse(localStorage.full)}catch{}const s=C.set;C=f||JSON.parse(JSON.stringify(DEF));C.set={...C.set,gid:s.gid,gds:s.gds,gcw:s.gcw,gpw:s.gpw,pr:s.pr,solo:0};save();location.replace(location.pathname)};
 if(C.set.uauto==null)C.set.uauto=true;
 if(!C.set.ushrunk){C.set.ushrunk=1;C.pages.forEach(p=>p.forEach(t=>{if(t.t=='usage')t.s='m'}));localStorage.c=JSON.stringify(C)}
 if(!C.set.uadded){C.set.uadded=1;if(!C.pages.some(p=>p.some(t=>t.t=='usage')))C.pages.push([{t:'usage',s:'m'}]);localStorage.c=JSON.stringify(C)}if(!C.set.urefresh)C.set.urefresh=2;
@@ -44,11 +44,13 @@ if(!C.set.v6){C.set.v6=1;C.set.uipad=false;C.dock=C.dock.filter(b=>!/^(lights?|h
 if(!C.set.v7){C.set.v7=1;if(!C.pages.some(p=>p.some(t=>t.t=='focus')))C.pages.splice(3,0,[{t:'focus',s:'w'}]);localStorage.c=JSON.stringify(C)}
 // goals: a page at the end and a button in the bar
 if(!C.set.v8){C.set.v8=1;if(!C.pages.some(p=>p.some(t=>t.t=='goals')))C.pages.push([{t:'goals',s:'w'}]);if(!C.dock.some(b=>b.k=='goals'))C.dock.push({i:'🎯',l:'Goals',k:'goals',v:''});localStorage.c=JSON.stringify(C)}
+// the planner: the second page, and a button in the bar
+if(!C.set.v9){C.set.v9=1;if(!C.pages.some(p=>p.some(t=>t.t=='plan')))C.pages.splice(1,0,[{t:'plan',s:'w'}]);if(!C.dock.some(b=>b.k=='plan')){const g=C.dock.findIndex(b=>b.k=='goals');C.dock.splice(g<0?C.dock.length:g,0,{i:'🗓️',l:'Plan',k:'plan',v:''})}localStorage.c=JSON.stringify(C)}
 // the commits tile was removed: take it out of saved layouts and let the pace tile fill the gap on the Stats page
 if(C.pages.some(p=>p.some(t=>t.t=='code'))){C.pages=C.pages.map(p=>{if(p.map(t=>t.t+t.s).join()=='pacem,todaym,codem,statsm')p[0].s='w';return p.filter(t=>t.t!='code')});delete C.set.repo;localStorage.c=JSON.stringify(C)}
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,p)=>{const y=rgb(b);return `rgb(${rgb(a).map((v,i)=>Math.round(v+(y[i]-v)*p))})`};
 const applyTheme=()=>{const t=C.theme={...PRE.Swiss,...C.theme},[r,g,b]=rgb(t.accent),
- v={...t,line:mix(t.bg,t.text,.17),ctl:mix(t.tile,t.text,.1),on:r*.3+g*.59+b*.11>140?'#000':'#fff'};for(const k in v)document.documentElement.style.setProperty('--'+k,v[k]);if(solo)document.body.classList.toggle('lit',rgb(t.bg)[1]>140)};applyTheme();
+ v={...t,line:mix(t.bg,t.text,.17),ctl:mix(t.tile,t.text,.1),on:r*.3+g*.59+b*.11>140?'#000':'#fff',bad:rgb(t.bg)[1]>140?'#c4261b':'#ff5a4f'};for(const k in v)document.documentElement.style.setProperty('--'+k,v[k]);if(solo)document.body.classList.toggle('lit',rgb(t.bg)[1]>140)};applyTheme();
 const save=()=>localStorage.c=JSON.stringify(C);
 const J=async(u,o)=>{const r=await fetch(u,o);if(!r.ok)throw Error(r.status);return r.json()};
 
@@ -56,10 +58,11 @@ const J=async(u,o)=>{const r=await fetch(u,o);if(!r.ok)throw Error(r.status);ret
 let tok;try{tok=JSON.parse(localStorage.g)}catch{}
 const G=u=>{if(!C.set.gid)throw Error('gid');if(!tok||tok.e<Date.now())throw Error('signin');return J(u,{headers:{Authorization:'Bearer '+tok.t}})};
 // goal reminders write to the calendar, and ask for that only once they are used (gsync.js)
+// so does the planner: gcr = a phone shows the calendar, gpw = planned blocks go into it (psync.js)
 // quiet: renew without showing anything, by going to Google and straight back. If Google wants to ask something it comes back with an error, kept in localStorage.gq until the next normal sign-in
 const SC='https://www.googleapis.com/auth/',signIn=quiet=>{const st=crypto.getRandomValues(new Uint32Array(2)).join('');localStorage.gs=st;
  location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:C.set.gid,redirect_uri:location.origin+location.pathname,response_type:'token',state:st,include_granted_scopes:'true',...(quiet===true?{prompt:'none'}:{}),...(localStorage.gu?{authuser:localStorage.gu}:{}),
-  scope:[...(solo?[]:['gmail.modify','calendar.readonly']),...(C.set.gcw?['calendar.events']:[]),...(C.set.gds||solo?['drive.appdata']:[])].map(x=>SC+x).join(' ')});return new Promise(()=>{})};
+  scope:[...(solo?C.set.gcr?['calendar.readonly']:[]:['gmail.modify','calendar.readonly']),...(C.set.gcw||C.set.gpw?['calendar.events']:[]),...(C.set.gds||solo?['drive.appdata']:[])].map(x=>SC+x).join(' ')});return new Promise(()=>{})};
 {const h=new URLSearchParams(location.hash.slice(1));if(h.get('access_token')||h.get('error')){
  if(h.get('access_token')&&h.get('state')===localStorage.gs){tok={t:h.get('access_token'),e:Date.now()+h.get('expires_in')*1e3-6e4,s:h.get('scope')||''};localStorage.g=JSON.stringify(tok);delete localStorage.gq;if(h.get('authuser'))localStorage.gu=h.get('authuser')}
  else if(h.get('error')&&h.get('state')===localStorage.gs)localStorage.gq=h.get('error');
@@ -144,6 +147,7 @@ function useBody(d){const s=d&&d.sites.claude||{},pct=x=>Math.max(0,Math.min(100
   +(s.err?`<p>${esc(s.err)}</p>`:d?`<div class=st>${stat('5-hour',s.h5)}${stat('Week',s.week)}</div>`:`<p>${C.set.ntfy?'Waiting for your PC. Add the Dash extension to Chrome there and this updates by itself.':'Hold, tap this tile and set an ntfy topic to start.'}</p>`)+'</div>'}
 const domeSet=(s,w)=>{const c=w.current;Dome.set({lat:s.geo.lat,lon:s.geo.lon,radius:+s.domeR||300,code:c.weather_code,cloud:c.cloud_cover,rain:c.precipitation,wind:c.wind_speed_10m,windDir:c.wind_direction_10m,snowDepth:c.snow_depth,hour:+c.time.slice(11,13)})};
 const L={
+ plan:()=>head('Planner')+'<p>Loading your plan</p>',
  goals:()=>head('Goals')+'<p>Loading your goals</p>', // replaced by gpage.js; here so render() keeps the tile
  focus:()=>head('Focus')+'<p>Loading the timer</p>', // replaced by focus.js; here so render() keeps the tile
  pace:async()=>{const d=await usage(),c=d&&d.sites.claude||{},h=hist(),e=h[h.length-1],lab='Claude pace';
@@ -201,7 +205,7 @@ const L={
 // put the one 3D canvas in the full-screen view if open, else in the dome tile on the current page
 const domeMount=()=>{const a=[...document.querySelectorAll('#pages .globe')],g=$('#zoom .globe')||a.find(x=>+x.closest('.tile').dataset.p==idx())||a[0];
  if(g&&!g.querySelector('canvas'))Dome.mount(g,m=>{const e=g.parentNode.querySelector('.gs');if(e)e.textContent=m})};
-const NAME={clock:'Clock',weather:'Weather',cal:'Calendar',mail:'Mail',feed:'Feed',usage:'Claude usage',pace:'Claude pace',today:'Outside',stats:'My stats',dome:'Weather dome',music:'Spotify',focus:'Focus timer',goals:'Goals'};
+const NAME={clock:'Clock',weather:'Weather',cal:'Calendar',mail:'Mail',feed:'Feed',usage:'Claude usage',pace:'Claude pace',today:'Outside',stats:'My stats',dome:'Weather dome',music:'Spotify',focus:'Focus timer',goals:'Goals',plan:'Planner'};
 const ERR={signin:'<p class=si>Tap to sign in to Google</p>',401:'<p class=si>Tap to sign in to Google</p>',gid:'<p>Hold, then tap this tile to add a Google client ID</p>',ntfy:'<p>Hold, then tap this tile to set an ntfy topic</p>'};
 let swap=(el,h)=>{el._h=h;el.innerHTML=h};
 async function load(el){let h;const mb=()=>el.dataset.t=='mail'&&window.Mail&&Mail.busy();if(mb())return;try{h=await L[el.dataset.t](el)}catch(e){h=head(NAME[el.dataset.t]||{cu:'Claude usage',wd:'Weather'}[el.dataset.t]||'Mail')+(ERR[e.message]||'<p>Couldn\'t load: '+esc(e.message)+'</p>')}
@@ -229,10 +233,10 @@ function render(){
 $('#pages').onscroll=()=>{dots();domeMount()};
 
 const edit=on=>{document.body.classList.toggle('edit',on);spMain();$('#bar').hidden=!on;if(!on){$('#card').hidden=true;document.querySelectorAll('.flipped').forEach(t=>t.classList.remove('flipped'));refresh()}fitAll()};
-function fire(b){if(b.k=='spotify')return zoomTo('music');if(b.k=='goals')return zoomTo('goals');if(b.k=='hook')fetch(b.v,{method:'POST',mode:'no-cors'}).catch(()=>{});
+function fire(b){if(b.k=='spotify')return zoomTo('music');if(b.k=='goals')return zoomTo('goals');if(b.k=='plan')return PPage.show();if(b.k=='hook')fetch(b.v,{method:'POST',mode:'no-cors'}).catch(()=>{});
  else location.href=b.k=='shortcut'?'shortcuts://run-shortcut?name='+encodeURIComponent(b.v):/^\s*(javascript|data|vbscript):/i.test(b.v)?'#':b.v}
 function editBtn(i){const b=C.dock[i]||{i:'⭐',l:'',k:'url',v:''},c=$('#card');
- c.innerHTML=`<input id=ci value="${esc(b.i)}" maxlength=4 placeholder=Icon><input id=cl placeholder=Label value="${esc(b.l)}"><select id=ck>${['url','shortcut','hook','spotify','goals'].map(k=>`<option ${k==b.k?'selected':''}>${k}</option>`).join('')}</select><input id=cv placeholder="URL / Shortcut name / webhook URL" value="${esc(b.v)}"><div><button id=cs>Save</button><button id=cd>Delete</button><button id=cx>Cancel</button></div>`;
+ c.innerHTML=`<input id=ci value="${esc(b.i)}" maxlength=4 placeholder=Icon><input id=cl placeholder=Label value="${esc(b.l)}"><select id=ck>${['url','shortcut','hook','spotify','goals','plan'].map(k=>`<option ${k==b.k?'selected':''}>${k}</option>`).join('')}</select><input id=cv placeholder="URL / Shortcut name / webhook URL" value="${esc(b.v)}"><div><button id=cs>Save</button><button id=cd>Delete</button><button id=cx>Cancel</button></div>`;
  c.hidden=false;c.style.animation='none';c.offsetWidth;c.style.animation='';
  const done=()=>{c.hidden=true;save();render()};
  $('#cs').onclick=()=>{if(!$('#ci').value)return;C.dock[i]={i:$('#ci').value,l:$('#cl').value,k:$('#ck').value,v:$('#cv').value};done()};
@@ -244,7 +248,7 @@ function zoom(tl){const src=tl&&tl.querySelector('.b');if(src)return zoomTo({wea
  $('#zoom').hidden=true;$('#zoom').innerHTML='';domeMount()}
 function zoomTo(ty,src={}){const z=$('#zoom');z.hidden=false;
  z.innerHTML=`<div class="tile l T-${ty}"><div class=f><div class=b data-t=${ty}></div></div></div><button>Close</button>`;
- const b=z.querySelector('.b');if(ty=='dome'||ty=='focus'||ty=='goals'||ty=='music'||ty=='msg'||ty=='cu'||ty=='wd'){if(ty=='music')spPoll();return load(b)}b.innerHTML=b._h=src._h||'';fit(b);if(!src._h||ty=='cal'||ty=='mail')load(b)}
+ const b=z.querySelector('.b');if(ty=='dome'||ty=='focus'||ty=='goals'||ty=='plan'||ty=='music'||ty=='msg'||ty=='cu'||ty=='wd'){if(ty=='music')spPoll();return load(b)}b.innerHTML=b._h=src._h||'';fit(b);if(!src._h||ty=='cal'||ty=='mail')load(b)}
 addEventListener('keydown',e=>{if(e.key=='Escape')zoom()});
 
 $('#app').addEventListener('click',e=>{
@@ -275,7 +279,7 @@ $('#app').addEventListener('click',e=>{
  else if(tl.querySelector('.si'))signIn().then(refresh,e=>alert('Sign-in failed: '+e.message));
  else zoom(tl)});
 $('#addT').onclick=()=>{$('#kinds').innerHTML=Object.keys(NAME).map(t=>`<button data-t=${t}>${NAME[t]}</button>`).join('');show($('#adlg'))};
-$('#kinds').onclick=e=>{const t=e.target.dataset.t;if(t){C.pages[idx()].push({t,s:t=='clock'||t=='focus'||t=='goals'?'w':'m'});save();render();hide($('#adlg'))}};
+$('#kinds').onclick=e=>{const t=e.target.dataset.t;if(t){C.pages[idx()].push({t,s:t=='clock'||t=='focus'||t=='goals'||t=='plan'?'w':'m'});save();render();hide($('#adlg'))}};
 $('#acan').onclick=()=>hide($('#adlg'));
 $('#delP').onclick=()=>{const i=idx();if(C.pages.length<2)return alert('Can\'t delete the last page');
  if(C.pages[i].length&&!confirm(`Delete page ${i+1} and its ${C.pages[i].length} tile(s)?`))return;C.pages.splice(i,1);save();render();$('#pages').scrollTo({left:Math.max(0,i-1)*$('#pages').clientWidth})};
@@ -283,12 +287,13 @@ $('#addP').onclick=()=>{C.pages.push([]);save();render();$('#pages').scrollTo({l
 $('#addB').onclick=()=>editBtn(C.dock.length);
 $('#done').onclick=()=>edit(false);
 const show=d=>d.showModal?d.showModal():d.setAttribute('open',''),hide=d=>d.close?d.close():d.removeAttribute('open');
-$('#cfg').onclick=()=>{$('#ta').value=JSON.stringify({...(solo?whole():C),goals:window.Goals?Goals.export():undefined},null,1);goals0=window.Goals?JSON.stringify(Goals.export()):'';show($('#dlg'))};let goals0='';
+$('#cfg').onclick=()=>{$('#ta').value=JSON.stringify({...(solo?whole():C),goals:window.Goals?Goals.export():undefined,plan:planOut()},null,1);goals0=window.Goals?JSON.stringify(Goals.export()):'';plan0=JSON.stringify(planOut());show($('#dlg'))};let goals0='',plan0;
+const planOut=()=>window.Plan&&Plan.export&&Plan.data&&Plan.data.set.on?Plan.export():undefined;
 // a backup made on a goals-only phone also opens as a normal dashboard, and one from the iPad only brings its goals and colours here
 const whole=()=>{let f;try{f=JSON.parse(localStorage.full)}catch{}f=f||DEF;return{...C,pages:f.pages,dock:f.dock,set:{...C.set,solo:0,amb:(f.set||{}).amb}}};
 $('#ccan').onclick=()=>hide($('#dlg'));
 $('#csave').onclick=()=>{
- try{const n=JSON.parse($('#ta').value);if(!n.set||!Array.isArray(n.pages)||!Array.isArray(n.dock))throw 0;const gl=n.goals;delete n.goals;if(gl&&window.Goals&&JSON.stringify(gl)!=goals0)Goals.import(gl);if(solo||n.set.solo){if(solo&&n.theme)C.theme=n.theme;if(!C.set.gid&&n.set.gid)C.set.gid=n.set.gid}else C=n;applyTheme();save();render();hide($('#dlg'))}catch{alert('Invalid config')}};
+ try{const n=JSON.parse($('#ta').value);if(!n.set||!Array.isArray(n.pages)||!Array.isArray(n.dock))throw 0;const gl=n.goals,pn=n.plan;delete n.goals;delete n.plan;if(gl&&window.Goals&&JSON.stringify(gl)!=goals0)Goals.import(gl);if(pn&&window.Plan&&Plan.import&&JSON.stringify(pn)!=plan0&&Plan.import(pn)===false)alert('The planner part of this backup is damaged. Your plan was left as it is.');if(solo||n.set.solo){if(solo&&n.theme)C.theme=n.theme;if(!C.set.gid&&n.set.gid)C.set.gid=n.set.gid}else C=n;applyTheme();save();render();hide($('#dlg'))}catch{alert('Invalid config')}};
 
 // long-press to enter edit mode; drag a tile onto another on the same page to reorder (shortcut: no cross-page drag, use ⚙ JSON)
 let lp,drag,o0,lm;

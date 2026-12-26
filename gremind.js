@@ -38,7 +38,10 @@ function tick(){if(document.hidden)return;const n=now(),w=wall(n),S=read(),on=la
  open(n).forEach(x=>{const h=note(S.sh,x.r);if(h&&h.d==x.day)return;if(x.at?n-x.at<=2*M||on&&last<x.at:mins(w.m)-mins(x.r.time)<=2||on&&(lw.d<w.d||lw.m<x.r.time))nw.push(x)});
  last=n;lw=w;if(nw.length){write(s=>nw.forEach(x=>s.sh[x.r.id]={d:x.day,t:x.r.time,u:n+STAY}));chime()}
  bar();const s=JSON.stringify(due().map(x=>[x.g.id,x.r.id]));if(s!=sig){sig=s;draw()}}
-const bar=()=>{const p=pop(),h=p.length?list(p):'';if(box._h!==h){box._h=h;box.innerHTML=h;box.hidden=!h;box.classList.toggle('many',p.length>1)}};
+const bar=()=>{const p=pop(),h=(p.length?list(p):'')+[...notes].map(note_).join('');if(box._h!==h){box._h=h;box.innerHTML=h;box.hidden=!h;box.classList.toggle('many',p.length+notes.size>1)}};
+// something else to show in the same banner (psync.js): say(id, {when, t, sub, acts: [[label, fn]]}), say(id, null) takes it away
+const notes=new Map(),say=(id,o)=>{if(o)notes.set(id,o);else if(!notes.delete(id))return;bar()};
+const note_=([id,o])=>`<div class=grl><div class=gri><div><small>${esc(o.when)}</small><b>${esc(o.t)}</b><p>${esc(o.sub||'')}</p></div></div></div><div class=grb>${o.acts.map((a,i)=>B('note',esc(a[0]),i?'':'go',`data-n="${esc(id)}" data-i=${i}`)).join('')}</div>`;
 // gpage.js redraws itself when a goal changes; this is for everything only known here
 const draw=()=>{bar();if(window.GPage&&GPage.draw)GPage.draw()};
 
@@ -104,6 +107,7 @@ const put=(g,f)=>{const a=JSON.parse(JSON.stringify(g.rem));f(a);Goals.set(g.id,
 const arm=r=>{const w=wall();write(s=>{delete s.sn[r.id];delete s.sh[r.id]});r.last=r.time<=w.m?w.d:''};
 function commit(){clearTimeout(dt);const d=draft;draft={};Goals.all.forEach(g=>{if(g.rem.some(r=>d[r.id]&&d[r.id]!=r.time))put(g,a=>a.forEach(r=>{if(d[r.id]&&d[r.id]!=r.time){r.time=d[r.id];arm(r)}}))})}
 const DO={
+ note(b){const o=notes.get(b.dataset.n);if(o)o.acts[b.dataset.i][1]()},
  done(b,a){const x=a.find(x=>x.g.id==b.dataset.g);if(!x)return;if(x.g.hab)Goals.keep(x.g.id,x.day,true);settle([x]);if(!x.g.hab)show_(x.g.id)},
  later(b,a){const t=now()+LATER;write(s=>a.forEach(e=>e.all.forEach(x=>{s.sn[x.r.id]={d:x.day,t:x.r.time,at:t};delete s.sh[x.r.id]})))},
  skip(b,a){settle(a)},
@@ -133,4 +137,4 @@ document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.type=='time'
 Goals.on(bar);addEventListener('storage',e=>{if(e.key=='gr')draw()});
 addEventListener('pagehide',commit);document.addEventListener('visibilitychange',()=>{document.hidden?commit():tick()});addEventListener('pageshow',tick);
 setInterval(tick,1e4);setTimeout(tick);
-return{ui,banner,next,due,ics,google,event,tick,at}})();
+return{ui,banner,next,due,ics,google,event,tick,at,say}})();

@@ -51,6 +51,7 @@ function draw(){const am=B.classList.contains('amb'),on=!document.hidden&&(am||(
 // --- what matters right now: [weight, line for the ambient screen] per tile ---
 const seen={};let boot=Date.now();
 function matters(b){const t=b.dataset.t,x=b.textContent,now_=Date.now();
+ if(t=='plan'&&window.PPage&&PPage.matters)return PPage.matters();
  if(t=='goals'&&window.Goals&&window.GRemind){const cut=s=>s.length>60?s.slice(0,57).trim()+'...':s,ds=GRemind.due(),td=Goals.today().filter(x=>!x.done),h=td.filter(x=>x.k=='hab').length,nx=GRemind.next();
   if(!Goals.all.some(g=>g.st=='active'))return[-1];
   if(ds.length)return[4,ds.length>1?ds.length+' goal reminders waiting':`${cut(ds[0].g.t)}, ${GRemind.at(ds[0].r.time)}`];
@@ -80,7 +81,7 @@ function stops(){const o=[];let best=[0,''];
 
 // --- idle rotation ---
 let last=+sessionStorage.lt||Date.now(),idle=false,mz=false,at=0,when={},on='',busyT=0,eat=0,spot=0,sc=-1;
-const busy=()=>!idle&&!mz&&!!$('#zoom .lyr')&&!!(now&&now.on)||B.classList.contains('edit')||!!$('dialog[open]')||!$('#card').hidden||!$('#bp').hidden||!!$('.flipped')||!!$('#zoom .spset')||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName);
+const busy=()=>!!(window.PForm&&PForm.busy&&PForm.busy())||!idle&&!mz&&!!$('#zoom .lyr')&&!!(now&&now.on)||B.classList.contains('edit')||!!$('dialog[open]')||!$('#card').hidden||!$('#bp').hidden||!!$('.flipped')||!!$('#zoom .spset')||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName);
 // mz: the music screen was opened by the rotation, so it doesn't count as someone reading the lyrics
 function next(){const{o,line}=stops(),n=Date.now(),c=o.filter(x=>x.k!=on);at=n;if(!c.length)return;
  c.forEach(x=>x.v=x.w*(n-(when[x.k]||n-6e4*5)));const x=c.sort((a,b)=>b.v-a.v)[0];go(x,line)}
@@ -92,7 +93,7 @@ function go(x,line){on=x.k;when[on]=Date.now();B.classList.add('sw');clearTimeou
   B.classList.remove('sw')},700)}
 let ln='';function text(l){if(l!=null)ln=l;const d=new Date(),p=parts(d,C.set.tz),f=window.Focus&&Focus.line();tx.className='s'+spot;tx.firstChild.textContent=f?f[0]:p.hour+':'+p.minute;
  tx.lastChild.textContent=f?f[1]+(playing()?'. Playing '+now.name:''):ln||d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',timeZone:C.set.tz})+(wet?`, ${Math.round(wet.temperature_2m)}°`:'')}
-function start(){idle=true;when={};on='p'+idx();when[on]=Date.now();B.classList.add('idle');next()}
+function start(){if(window.PForm&&PForm.idle)PForm.idle();idle=true;when={};on='p'+idx();when[on]=Date.now();B.classList.add('idle');next()}
 function wake(e){last=Date.now();try{sessionStorage.lt=last}catch{}if(!idle)return;
  // the touch that wakes the ambient screen, or lands on the hidden buttons, does nothing else, except on a reminder's buttons
  if(e&&e.target.closest&&e.target.closest('#gro'));else if(B.classList.contains('amb')||B.classList.contains('sw')||(e&&e.clientY>=$('#dock').getBoundingClientRect().top))eat=Date.now();
